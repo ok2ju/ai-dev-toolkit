@@ -1,0 +1,8 @@
+{
+  "name": "ui",
+  "description": "Prove UI claims in a real browser: DOM and computed-style assertions against the running app, with screenshots kept as evidence for a human, never as the verdict.",
+  "version": "0.1.0",
+  "author": {
+    "name": "ok2ju"
+  }
+}

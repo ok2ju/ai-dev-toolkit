@@ -19,7 +19,7 @@ Rewrite the claim as one falsifiable sentence: **when I do A, I observe B**. "Lo
 
 Observe the thing the user will actually rely on, as close to it as this environment allows:
 
-1. Run the feature end to end: the CLI command, the HTTP request, the page in a browser, the job on real input.
+1. Run the feature end to end: the CLI command, the HTTP request, the page in a browser, the job on real input. For a UI claim, use `prove-ui` from the `ui` plugin when it is installed: it measures the page in a real browser.
 2. Call the real code path with real input and read what comes back.
 3. Read the actual result: the row in the database, the file on disk, the rendered output, the diff.
 

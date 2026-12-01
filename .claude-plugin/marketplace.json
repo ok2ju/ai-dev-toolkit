@@ -7,7 +7,7 @@
     "email": ""
   },
   "metadata": {
-    "version": "0.1.0",
+    "version": "0.2.0",
     "pluginRoot": "./"
   },
   "plugins": [
@@ -15,7 +15,7 @@
       "name": "core",
       "source": "./plugins/core",
       "description": "A tiered explore-plan-ship workflow with state on disk, plus the daily drivers: diff and MR review, conventional commits, GitLab and GitHub merge requests, plan-to-issues breakdown, plan grilling, session handoff, primary-source research, project house rules, human-sounding copywriting, picture-first explain-like-I'm-five pages, prove-it-works checks against the real artifact, statecharts of how a system moves between states, and personal -mode skill authoring.",
-      "version": "0.13.0",
+      "version": "0.14.0",
       "category": "development",
       "keywords": [
         "review",
@@ -32,6 +32,21 @@
         "merge-request",
         "gitlab",
         "github"
+      ]
+    },
+    {
+      "name": "ui",
+      "source": "./plugins/ui",
+      "description": "Prove UI claims in a real browser: DOM and computed-style assertions against the running app, with screenshots kept as evidence for a human, never as the verdict.",
+      "version": "0.1.0",
+      "category": "development",
+      "keywords": [
+        "ui",
+        "frontend",
+        "browser",
+        "playwright",
+        "verification",
+        "screenshots"
       ]
     }
   ]

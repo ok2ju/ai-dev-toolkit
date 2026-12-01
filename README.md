@@ -9,6 +9,7 @@ No server, no build step. Claude Code clones the repository and reads `.claude-p
 ```
 /plugin marketplace add ok2ju/ai-dev-toolkit
 /plugin install core@ai-dev-toolkit
+/plugin install ui@ai-dev-toolkit      # UI work, needs Playwright MCP
 ```
 
 ## Plugins
@@ -16,6 +17,7 @@ No server, no build step. Claude Code clones the repository and reads `.claude-p
 | Plugin | Holds |
 |--------|-------|
 | [`core`](plugins/core) | Habits worth having in every repository, and the [explore-plan-ship workflow](plugins/core/WORKFLOW.md) they fit into. |
+| [`ui`](plugins/ui) | Proves UI claims in a real browser: measures the DOM and computed styles, keeps screenshots as evidence. Needs Playwright MCP. |
 
 ## Working on it locally
 

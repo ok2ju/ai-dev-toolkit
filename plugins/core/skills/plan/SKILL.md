@@ -34,6 +34,7 @@ A criterion is a check another person could run without asking you what you mean
 
 - Good: `POST /orders with an expired token returns 401 and writes no row` — `npm test -- orders.auth`
 - Good: `npm run lint passes with no new warnings`
+- Good: `/checkout at 375x812, light theme: no horizontal scroll (scrollWidth <= innerWidth)` — `/prove-ui`
 - Bad: "auth works correctly", "no regressions", "code is clean"
 
 If a criterion cannot be run, either turn it into an observable behaviour with an expected result, or move it out of the list and into **Risks** where its unverifiability is visible.
