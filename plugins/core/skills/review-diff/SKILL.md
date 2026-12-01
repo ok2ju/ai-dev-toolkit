@@ -28,6 +28,7 @@ Default scope is `HEAD`. Use the branch range when the user says PR, branch, or 
 scope: main...HEAD (delta since 3f9c2e1)
 snapshot: 8a41d07
 base: 51be0c4
+risk: medium
 - src/orders.ts:42: important: ...
 ```
 
@@ -102,7 +103,7 @@ src/orders.ts:42: important: ...
 src/cart.ts:88: pre-existing: ...
 ```
 
-Append this round's block to the state file: round, tier, scope, snapshot, base, kept findings.
+Append this round's block to the state file: round, tier, scope, snapshot, base, risk level, kept findings. `open-mr` reads the risk level from the last block to label the MR.
 
 Then say what happens next: fix, or commit. Nothing found is a complete answer — report it plainly and stop.
 

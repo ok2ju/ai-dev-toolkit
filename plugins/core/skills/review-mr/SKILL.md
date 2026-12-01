@@ -72,7 +72,7 @@ Do not re-review. Check it yourself only for a load-bearing finding the agents c
 
 Runs on every tier and every path, including `quick`, the inline fallback, and intent `wrong`.
 
-Drop any finding — `MR:` lines included — already recorded in the state file. Then show: count line first, then the risk line, then the intent verdict, `MR:` lines, and `path:line` lines worst first (`important`, `pre-existing`, `nit`). At most 3 `nit` lines, or the `REVIEW.md` cap; say how many were cut. Append the round to the state file: round, tier, scope, snapshot, base, kept findings.
+Drop any finding — `MR:` lines included — already recorded in the state file. Then show: count line first, then the risk line, then the intent verdict, `MR:` lines, and `path:line` lines worst first (`important`, `pre-existing`, `nit`). At most 3 `nit` lines, or the `REVIEW.md` cap; say how many were cut. Append the round to the state file: round, tier, scope, snapshot, base, risk level, kept findings.
 
 ## 5. Post
 

@@ -21,7 +21,7 @@ glab api projects/:id 2>/dev/null | jq -r '.path_with_namespace, .default_branch
 gh api repos/:owner/:repo 2>/dev/null --jq '.full_name, .default_branch'
 ```
 
-Whichever call prints a project is the host, and its `default_branch` is the base branch for step 7. Judge by the output, not by `$?` — a CLI piped into `jq` reports jq's exit status, so the wrong host's call still exits 0 while printing nothing. Do not re-derive the base from `git symbolic-ref refs/remotes/origin/HEAD` — that is a local guess written at clone time.
+Whichever call prints a project is the host, and its `default_branch` is the base branch for step 8. Judge by the output, not by `$?` — a CLI piped into `jq` reports jq's exit status, so the wrong host's call still exits 0 while printing nothing. Do not re-derive the base from `git symbolic-ref refs/remotes/origin/HEAD` — that is a local guess written at clone time.
 
 Both calls failed → fall back to the clone:
 
@@ -124,7 +124,38 @@ Then act on the result:
 
 The section is the template's own testing heading when it has one, otherwise **How it was verified**. Per claim: the claim, the command, and the decisive output line quoted exactly. Then one **Not checked:** line naming what the checks do not cover — other inputs, environments, paths the criteria never ran. That line tells the reviewer where to read hardest. Leaving it out makes the proof look stronger than it is.
 
-## 6. Write it for the person who has to review it
+## 6. Pick the risk label
+
+The label carries the `risk:` line of the last `review-diff` round, so a reviewer sees how many approvals the change deserves before opening it. This skill never sets the risk itself: reading paths into a risk level is `review-diff`'s job.
+
+Read the last block of the review state file: `.scratch/<slug>/review.md`, else `.scratch/review-<branch>/review.md` with `/` in the branch replaced by `-`. Trust its `risk:` only when that round reviewed exactly what is being opened, which means the trees match:
+
+```bash
+git rev-parse "<snapshot>^{tree}" "HEAD^{tree}"
+```
+
+- **Trees match** → the label is `risk::<level>` — `risk::low`, `risk::medium`, or `risk::high`. On GitLab the `::` makes it a scoped label, so a later level replaces the earlier one. On GitHub it is just the name.
+- **Same block lists `important` findings** → they are still in the code, because a fix would have changed the tree. Name them and ask before going on.
+- **No state file, no `risk:` line, or the trees differ** → no label. Say in one line that `review-diff` has not reviewed this exact code, and continue.
+
+Check the label exists on the host:
+
+```bash
+glab api "projects/:id/labels?search=risk" | jq -r '.[].name'
+gh label list --search risk --json name --jq '.[].name'
+```
+
+Missing → ask before creating it. A label is visible to the whole project. On yes:
+
+```bash
+# high D9534F, medium F0AD4E, low 5CB85C
+glab label create --name "risk::high" --color "#D9534F" --description "review-diff: suggests 2 approvals"
+gh label create "risk::high" --color D9534F --description "review-diff: suggests 2 approvals"
+```
+
+On no → open without the label.
+
+## 7. Write it for the person who has to review it
 
 Hand the prose to `copywriter`. It is the skill that already owns text leaving the session for a human reader, and a description is exactly that.
 
@@ -136,7 +167,9 @@ What the reviewer needs, in this order:
 
 Not: a bullet per changed file, a restatement of the diff, `comprehensive`, or a list of every file touched. The file list is a tab in the UI.
 
-## 7. Create it as a draft
+## 8. Create it as a draft
+
+Add `--label "risk::<level>"` to the command when step 6 picked one.
 
 ```bash
 # GitLab
@@ -160,4 +193,4 @@ Base branch: the `default_branch` the host returned in step 1, unless the user n
 
 Do not assign reviewers and do not @mention anyone unless asked. That pages real people.
 
-Report the URL and whether a template was found, on one line each.
+Report the URL, whether a template was found, and the label or why there is none, on one line each.
