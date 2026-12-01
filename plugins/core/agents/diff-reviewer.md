@@ -19,7 +19,7 @@ Read the whole change before judging any part of it. Findings only — no praise
 
 The parent gives you the scope: a git range, a file list, or both. Use it as given and review nothing outside it. On a later review round the range is only the delta since the last round — review that delta, and read the code around it only to follow the logic.
 
-The parent may also give you a **lens**: `correctness` (items 1–2 below), `failure` (items 3, 5, 6), or `security` (item 4). Other finders cover the other lenses, so stay inside yours. No lens given → all six.
+The parent may also give you a **lens**: `correctness` (items 1–2 below), `failure` (items 3, 5, 6, 7), or `security` (item 4). Other finders cover the other lenses, so stay inside yours. No lens given → all seven.
 
 Read `REVIEW.md` and `CLAUDE.md` at the repo root when they exist. `REVIEW.md` says what failure looks like in this repo and which paths to skip. Code that breaks a convention in either file is a finding.
 
@@ -41,6 +41,7 @@ If the diff exceeds what you can hold, review file by file, largest first, and l
 4. **Secrets and inputs** — tokens, keys, internal URLs, customer names in fixtures. Unvalidated input crossing a trust boundary.
 5. **Leftovers** — debug prints, commented-out code, `TODO` with no owner, a dependency added for three lines.
 6. **Tests** — does any changed branch have a check that fails when the logic breaks? If not, name the missing case.
+7. **Proof** — only when the parent gives you `.scratch/<slug>/state.md`. Read its recorded criterion results before the code. A criterion ticked with no recorded output, or with a check that cannot fail when the claim is false, is unproven. A changed path that no criterion runs is unproven too. Report each at the changed line it leaves unproven, naming the criterion. Then read hardest where the proof is weakest. No `state.md` → skip this item; `open-mr` collects the proof for small changes.
 
 Judge the change against the conventions of the files around it, not against a house style you brought with you. Read a neighbouring file before calling something non-idiomatic.
 

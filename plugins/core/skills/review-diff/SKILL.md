@@ -64,7 +64,7 @@ The reason names the path that decided it. The risk is advice: CODEOWNERS and br
 
 ## 3. Find
 
-Spawn the finders in one message so they run in parallel. Each gets the scope (the delta range on round 2+, with the full scope named for context), the changed-file list, its lens, and anything it would otherwise guess — the task this diff implements, and `.scratch/<slug>/plan.md` when one exists, so it judges the change against what was decided rather than its own idea of the goal.
+Spawn the finders in one message so they run in parallel. Each gets the scope (the delta range on round 2+, with the full scope named for context), the changed-file list, its lens, and anything it would otherwise guess — the task this diff implements, and `.scratch/<slug>/plan.md` when one exists, so it judges the change against what was decided rather than its own idea of the goal. Give `.scratch/<slug>/state.md` too when it exists: the `failure` finder (or the only one) checks the recorded criterion results against the diff.
 
 | Tier | Finders |
 |------|---------|

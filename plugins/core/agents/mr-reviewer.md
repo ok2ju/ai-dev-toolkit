@@ -80,6 +80,7 @@ Answer these from the description, the linked issues, the commit messages, and t
 3. **Is this the right place and shape for the fix?** Symptom patched in one caller while the shared function stays broken. A new helper beside an existing one that does the same. A new dependency for a few lines. An approach that fights the architecture of the files around it.
 4. **Does the diff match the claim?** All of it — nothing the description promises is missing. Only it — refactors, renames, and unrelated fixes riding along belong in their own MR.
 5. **Is it already settled?** Read the existing discussion. A point already raised and answered is not a new finding.
+6. **Is it proven?** Find the description's verification section. Each claim needs a command and the actual output it produced. No section, or only words like "tested locally" or "works" → `important` finding. A check that cannot fail when the claim is false — "it compiles", a test that never runs the changed path — is no proof: `important` finding, naming the claim it leaves unproven. Keep the section's **Not checked** list and the unproven claims for phase 2.
 
 Verdict is one of:
 
@@ -90,6 +91,8 @@ Verdict is one of:
 ## 2. Code
 
 Only after a `sound` or `questionable` verdict. Read the whole change before judging any part of it. Judge against the conventions of the surrounding files, not a house style you brought with you.
+
+Read hardest where the proof is weakest: the paths on the **Not checked** list and behind the unproven claims from intent item 6 go first. When the parent says **skip intent**, read the description's verification section yourself for this. Proven paths still get the full review — the proof points attention, it never replaces it.
 
 1. **Correctness** — trace one real input through each changed path. Off-by-one, inverted condition, `null` reaching a `.field`, a missing `await`.
 2. **Callers** — for every changed signature or behaviour, `git grep` the callers at `<head>`. A fix applied to one call site and not its siblings is half a fix.
@@ -117,7 +120,7 @@ Line numbers are the MR head's (`git show <head>:<path>`), so they can be posted
 
 Intent findings first, then code findings, worst first within each. Tag is one of:
 
-- `important` — the MR introduces wrong behaviour, data loss, a security hole, a crash, or leaves a changed branch untested. For intent: the MR solves the wrong problem or misses a requirement.
+- `important` — the MR introduces wrong behaviour, data loss, a security hole, a crash, or leaves a changed branch untested. For intent: the MR solves the wrong problem, misses a requirement, or carries no proof that it works.
 - `nit` — real but harmless: a leftover, a misleading name, missing description. Never formatting or style taste.
 - `pre-existing` — a real bug in code the MR did not introduce. Tagged so the author is not blamed for it.
 

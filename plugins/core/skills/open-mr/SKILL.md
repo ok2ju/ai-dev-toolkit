@@ -21,7 +21,7 @@ glab api projects/:id 2>/dev/null | jq -r '.path_with_namespace, .default_branch
 gh api repos/:owner/:repo 2>/dev/null --jq '.full_name, .default_branch'
 ```
 
-Whichever call prints a project is the host, and its `default_branch` is the base branch for step 6. Judge by the output, not by `$?` — a CLI piped into `jq` reports jq's exit status, so the wrong host's call still exits 0 while printing nothing. Do not re-derive the base from `git symbolic-ref refs/remotes/origin/HEAD` — that is a local guess written at clone time.
+Whichever call prints a project is the host, and its `default_branch` is the base branch for step 7. Judge by the output, not by `$?` — a CLI piped into `jq` reports jq's exit status, so the wrong host's call still exits 0 while printing nothing. Do not re-derive the base from `git symbolic-ref refs/remotes/origin/HEAD` — that is a local guess written at clone time.
 
 Both calls failed → fall back to the clone:
 
@@ -86,7 +86,7 @@ ls .gitlab/merge_request_template.md .github/PULL_REQUEST_TEMPLATE.md \
    docs/PULL_REQUEST_TEMPLATE.md 2>/dev/null
 ```
 
-Several templates → ask which one. One → use it. None anywhere → a minimal three-heading body, nothing more: **What**, **Why**, **How to verify**.
+Several templates → ask which one. One → use it. None anywhere → a minimal three-heading body, nothing more: **What**, **Why**, **How it was verified**.
 
 Filling a template:
 
@@ -107,7 +107,24 @@ Reading the whole diff to describe a change the commits already describe is the 
 
 Ticket reference: take it from the branch name when the project links them — check whether recent commit subjects or MR titles carry keys before adding one.
 
-## 5. Write it for the person who has to review it
+## 5. Get the proof, or stop
+
+An MR without proof makes the reviewer read every line to learn whether the change works at all. So the proof comes before the prose, and no proof means no MR.
+
+Find it:
+
+- `.scratch/<slug>/state.md` records every acceptance criterion with its actual result → that is the proof.
+- No `state.md` — an S-tier change — or a criterion with no recorded result → run `prove-it` on what the change claims to do, one claim per sentence, taken from the commit subjects. Its report is the proof.
+- No claim can be stated → stop and ask what the change is for. A change with no claim cannot be proven or reviewed.
+
+Then act on the result:
+
+- Every claim **proven** or **cannot prove here** → continue. A "cannot prove here" claim goes in with the command the reviewer can run.
+- Any claim **not proven** → stop. Show the command and its output. Opening an MR for a change shown not to work is the author's decision: when they say open it anyway, the failure goes in the section, plainly.
+
+The section is the template's own testing heading when it has one, otherwise **How it was verified**. Per claim: the claim, the command, and the decisive output line quoted exactly. Then one **Not checked:** line naming what the checks do not cover — other inputs, environments, paths the criteria never ran. That line tells the reviewer where to read hardest. Leaving it out makes the proof look stronger than it is.
+
+## 6. Write it for the person who has to review it
 
 Hand the prose to `copywriter`. It is the skill that already owns text leaving the session for a human reader, and a description is exactly that.
 
@@ -115,11 +132,11 @@ What the reviewer needs, in this order:
 
 - **Why this change exists.** One or two sentences. Not the ticket title restated.
 - **What to look at first**, and what is mechanical. A reviewer deciding where to spend attention is the whole audience.
-- **How it was verified** — the criteria and their real results, including the ones that failed and what was done about them.
+- **How it was verified** — the proof from step 5, failures and the **Not checked:** line included.
 
 Not: a bullet per changed file, a restatement of the diff, `comprehensive`, or a list of every file touched. The file list is a tab in the UI.
 
-## 6. Create it as a draft
+## 7. Create it as a draft
 
 ```bash
 # GitLab
