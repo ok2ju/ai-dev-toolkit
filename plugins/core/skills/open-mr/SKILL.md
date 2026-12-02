@@ -128,15 +128,26 @@ The section is the template's own testing heading when it has one, otherwise **H
 
 The label carries the `risk:` line of the last `review-diff` round, so a reviewer sees how many approvals the change deserves before opening it. This skill never sets the risk itself: reading paths into a risk level is `review-diff`'s job.
 
-Read the last block of the review state file: `.scratch/<slug>/review.md`, else `.scratch/review-<branch>/review.md` with `/` in the branch replaced by `-`. Trust its `risk:` only when that round reviewed exactly what is being opened, which means the trees match:
+Read the last block of the review state file: `.scratch/<slug>/review.md`, else `.scratch/review-<branch>/review.md` with `/` in the branch replaced by `-`. Take its `risk:`, `snapshot:`, and `base:`.
+
+The risk is read from changed paths only, so it holds while the round saw every file this MR changes. A fix that edits the same files leaves it true. A file the round never saw can raise it, such as a pipeline file committed before a `HEAD`-scope round. Check that both objects still exist, then list the MR files the round never saw:
 
 ```bash
-git rev-parse "<snapshot>^{tree}" "HEAD^{tree}"
+git cat-file -e "<snapshot>" && git cat-file -e "<base>"
+comm -23 <(git diff --name-only <base_branch>...HEAD | sort) \
+         <(git diff --name-only <base> <snapshot> | sort)
 ```
 
-- **Trees match** → the label is `risk::<level>` — `risk::low`, `risk::medium`, or `risk::high`. On GitLab the `::` makes it a scoped label, so a later level replaces the earlier one. On GitHub it is just the name.
-- **Same block lists `important` findings** → they are still in the code, because a fix would have changed the tree. Name them and ask before going on.
-- **No state file, no `risk:` line, or the trees differ** → no label. Say in one line that `review-diff` has not reviewed this exact code, and continue.
+`<base_branch>` is the MR's target from step 1. `<base>` and `<snapshot>` come from the block. Run `cat-file` first: a `git diff` that fails inside `<( )` prints nothing, which reads as "every file seen".
+
+- **`comm` prints nothing** → the label is `risk::<level>` — `risk::low`, `risk::medium`, or `risk::high`. An MR with fewer files than the round saw is fine: removing files never raises the risk. On GitLab the `::` makes it a scoped label, so a later level replaces the earlier one. On GitHub it is just the name.
+- **`comm` prints paths** → no label. Name the paths. Say that a branch-scope `review-diff` covers them, and continue.
+- **No state file, no `risk:` line, `base: none`, or `cat-file` fails** → no label. Say in one line that no `review-diff` round covers this MR, and continue.
+
+Then compare trees: `git rev-parse "<snapshot>^{tree}" "HEAD^{tree}"`.
+
+- **Trees match and the block lists `important` findings** → they are still in the code, because a fix would have changed the tree. Name them and ask before going on.
+- **Trees differ** → say in one line that the code changed since the round, so its findings may or may not be fixed. The label still holds.
 
 Check the label exists on the host:
 

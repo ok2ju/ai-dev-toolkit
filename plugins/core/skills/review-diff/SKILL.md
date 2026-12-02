@@ -36,15 +36,27 @@ Take this round's snapshot first — what the round reviews — before spawning 
 
 | Scope | Snapshot | Base | Delta since the last snapshot |
 |-------|----------|------|-------------------------------|
-| `HEAD` | `git stash create` (a commit of the working tree that changes nothing); empty output means a clean tree, then `git rev-parse HEAD` | none | `git diff <last_snapshot>` |
+| `HEAD` | a tree of what `git diff HEAD` shows, written from a copy of the index (below) | `git rev-parse HEAD` | `git diff <last_snapshot> <snapshot>` |
 | branch (`main...HEAD`) | `git rev-parse HEAD` — uncommitted edits are outside this scope | `git merge-base main HEAD` | `git diff <last_snapshot> HEAD -- $(git diff --name-only main...HEAD)` |
+
+`HEAD`-scope snapshot:
+
+```bash
+idx="$TMPDIR/review-snapshot.idx"
+cp "$(git rev-parse --git-path index)" "$idx"
+GIT_INDEX_FILE="$idx" git add -u
+GIT_INDEX_FILE="$idx" git write-tree   # prints the snapshot
+rm -f "$idx"
+```
+
+It holds staged, unstaged, and intent-to-add (`git add -N`) changes, and leaves the real index untouched. A clean tree gives `HEAD`'s own tree. Not `git stash create`: it fails on intent-to-add entries. Any command here fails → stop and show the error. Never record a round without a snapshot; `open-mr` cannot use it.
 
 Untracked files are in no snapshot — the same as `git diff HEAD`. List them from `git status --short` so the user knows they were not reviewed.
 
 Read the state file if it exists, then pick the round:
 
 - **No state file, or the user said `full`** → round 1. Full scope. A `full` request starts a new file; rename the old one to `review.<YYYYMMDD-HHMM>.md`.
-- **Round 2 or 3** → review only the delta. Review the full scope instead, still deduplicated against the file, when the last snapshot is gone (`git cat-file -e <last_snapshot>` fails) or the base moved (rebased onto a new `main`).
+- **Round 2 or 3** → review only the delta. Review the full scope instead, still deduplicated against the file, when the last snapshot is gone (`git cat-file -e <last_snapshot>` fails) or, on branch scope, the base moved (rebased onto a new `main`). On `HEAD` scope a new `base:` only means a commit since the last round, which is normal.
 - **Three rounds already done** → do not run a fourth. Say that the findings keep coming, list the findings recorded in the file, and tell the user to reconsider the approach. Rounds that never converge are mostly finding older bugs, not new ones. `full` overrides.
 
 ## 2. Pick the tier
@@ -55,7 +67,7 @@ The user named one → use it. Otherwise:
 - `deep` — any changed path matches a **Deep paths** entry in `REVIEW.md`.
 - `standard` — everything else.
 
-**Risk.** Set it from the changed-file list, never from who wrote the change. It is the number of human approvals the change deserves:
+**Risk.** Set it from the full scope's file list, `git diff --name-only <base> <snapshot>`, never from who wrote the change. Rounds 2 and 3 too: the finders get only the delta, but the risk is for the whole change, and `open-mr` checks the MR against this same list. It is the number of human approvals the change deserves:
 
 - `high` — a changed path matches **Deep paths** in `REVIEW.md`, or is a CI/CD pipeline file (`.github/workflows/`, `.gitlab-ci.yml`, `Jenkinsfile`). Suggests 2 approvals.
 - `low` — every changed path is docs, comments, or tests. Suggests none once the review is clean.
