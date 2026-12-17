@@ -8,6 +8,7 @@ description: >
   verdict line per claim. Spawned by prove-ui. Never edits source code, never
   judges a screenshot by eye.
 tools: [Read, Write, Glob, Grep, Bash, mcp__playwright__*]
+model: haiku
 ---
 
 # UI checker

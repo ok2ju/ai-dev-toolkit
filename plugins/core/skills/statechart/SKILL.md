@@ -15,7 +15,7 @@ The source of truth is the code, not the docs and not the names.
 - Find the state: the enum, status column, `type` tag, reducer, or set of flags that says where the system is. Several flags that together decide behavior are one state; chart their combinations that can actually occur.
 - Find **every write** to that state: grep for assignments, setters, `UPDATE ... SET status`, reducer cases, event handlers. Each write is a transition.
 - Look outside the happy path too: retries, timeouts, cron jobs, webhooks, admin endpoints, migrations, seed scripts, error handlers. Bugs live in the writes nobody drew.
-- If the search spans more than five files, hand it to a read-only `Explore` subagent and ask only for the transition table below.
+- If the search spans more than five files, hand it to a read-only `Explore` subagent with `model: sonnet` and ask only for the transition table below.
 - If there is no code yet (a design), chart the description and say so in the hand-off.
 
 Build one transition table. Keep it; the chart and every finding cite it.

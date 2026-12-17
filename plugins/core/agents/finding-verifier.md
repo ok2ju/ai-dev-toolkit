@@ -8,6 +8,7 @@ description: >
   finding only when most voters agree it is real. Does not find new problems,
   edit, comment, or push.
 tools: [Read, Grep, Glob, Bash]
+model: opus
 ---
 
 # Finding verifier

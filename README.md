@@ -61,6 +61,8 @@ node --test scripts/validate.test.mjs   # the validator's own checks
 
 CI runs both on every push.
 
+Every agent must declare `model` in its frontmatter: `haiku`, `sonnet`, `opus`, `fable`, a full `claude-` model ID, or an explicit `inherit`. An agent with no `model` runs on the session model, so its cost follows whatever the user happens to run. Two environment variables interact with the pins: `CLAUDE_CODE_SUBAGENT_MODEL` sits below agent frontmatter and does not override a pinned agent, and `CLAUDE_CODE_EFFORT_LEVEL` overrides an agent's `effort`. A user who sets `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` overrides every pin.
+
 ## Before making this public
 
 Skills carry client names, internal URLs, and ticket workflows. Open up one plugin at a time, and read any hook script before installing it — hooks execute code on your machine, and that is the only real security boundary here.

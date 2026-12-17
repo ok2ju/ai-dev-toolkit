@@ -41,7 +41,7 @@ Update mode changes the rest of the flow:
 
 Where the transcripts live is harness-specific. Claude Code keeps them at `~/.claude/projects/<cwd-with-slashes-as-dashes>/*.jsonl`, and a session started in a subdirectory gets its own sibling directory — so one workspace can own several, and `ls ~/.claude/projects/ | grep <project-name>` is how you find them all. If the system prompt names a transcript directory, that path wins over any guess. If no transcript directory can be resolved, skip to step 2 and say so; guessing a path here means reading the wrong project.
 
-Survey recent conversations within that scope for recurring patterns. Run parallel subagents across slices of history (e.g. last 2-4 weeks, split into 3 slices so each has enough material). Each subagent reads only the paths the parent listed, may not widen that set, looks for the signals below, and returns a short structured list of patterns with evidence pointers — described, not quoted. Default signals worth hunting:
+Survey recent conversations within that scope for recurring patterns. Run parallel subagents across slices of history (e.g. last 2-4 weeks, split into 3 slices so each has enough material). Spawn them as read-only `Explore` agents with `model: haiku`: an agent with no model named inherits the session model. Each subagent reads only the paths the parent listed, may not widen that set, looks for the signals below, and returns a short structured list of patterns with evidence pointers — described, not quoted. Default signals worth hunting:
 
 - Response preferences (length, tone, format, "dumb it down" corrections)
 - Delegation habits (subagents, models, specialized workflows, parallelism)

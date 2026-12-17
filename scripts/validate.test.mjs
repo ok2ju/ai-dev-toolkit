@@ -94,6 +94,15 @@ test('frontmatter missing a required field', (t) => {
   assert.match(found, /scout.md: no --- frontmatter block/);
 });
 
+test('an agent must pin a known model', (t) => {
+  const agent = (modelLine) => `---\nname: scout\ndescription: One line.\n${modelLine}---\nbody\n`;
+  const withAgent = (modelLine) => ({ ...base(), 'plugins/core/agents/scout.md': agent(modelLine) });
+  assert.match(problems(t, withAgent('')).join('\n'), /scout.md: frontmatter missing "model"/);
+  assert.match(problems(t, withAgent('model: gpt\n')).join('\n'), /scout.md: frontmatter "model" must be .* not "gpt"/);
+  assert.deepEqual(problems(t, withAgent('model: opus\n')), []);
+  assert.deepEqual(problems(t, withAgent('model: claude-opus-5-5\n')), []);
+});
+
 test('hook commands need ${CLAUDE_PLUGIN_ROOT}', (t) => {
   assert.match(problems(t, hooked('node scripts/on-start.mjs')).join('\n'), /must use \$\{CLAUDE_PLUGIN_ROOT\}/);
   assert.deepEqual(problems(t, hooked('node "${CLAUDE_PLUGIN_ROOT}/scripts/on-start.mjs"')), []);

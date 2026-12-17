@@ -15,10 +15,17 @@ const MARKETPLACE_MANIFEST = join('.claude-plugin', 'marketplace.json');
 const PLUGIN_MANIFEST = join('.claude-plugin', 'plugin.json');
 const PLUGINS_DIR = 'plugins';
 
-/** Files whose frontmatter Claude Code needs, and the fields it needs there. */
+/**
+ * An agent with no "model" inherits the session model, so its cost follows
+ * whatever the user happens to run. Every agent names one: an alias, a full
+ * model ID, or an explicit "inherit".
+ */
+const AGENT_MODEL = /^(haiku|sonnet|opus|fable|inherit|claude-.+)$/;
+
+/** Files whose frontmatter Claude Code needs, and the fields this repo requires there. */
 const FRONTMATTER_TARGETS = [
   { dir: 'skills', match: (name) => name === 'SKILL.md', required: ['name', 'description'] },
-  { dir: 'agents', match: (name) => name.endsWith('.md'), required: ['name', 'description'] },
+  { dir: 'agents', match: (name) => name.endsWith('.md'), required: ['name', 'description', 'model'], model: AGENT_MODEL },
 ];
 
 /** A hook command touching one of these looks like it references a file. */
@@ -181,7 +188,7 @@ function checkIdentity({ marketplace, plugins }) {
   return found;
 }
 
-/** Frontmatter without name or description means Claude Code ignores the file. */
+/** Frontmatter without name or description means Claude Code ignores the file. Agents must also pin a model. */
 export function frontmatter(text) {
   const block = /^---\r?\n([\s\S]*?)\r?\n---(\r?\n|$)/.exec(text);
   if (!block) return null;
@@ -210,6 +217,12 @@ function checkFrontmatter({ root, plugins }) {
         }
         for (const field of target.required) {
           if (!fields[field]) found.push({ file, message: `frontmatter missing "${field}"` });
+        }
+        if (target.model && fields.model && !target.model.test(fields.model)) {
+          found.push({
+            file,
+            message: `frontmatter "model" must be haiku, sonnet, opus, fable, inherit or a claude- model ID, not "${fields.model}"`,
+          });
         }
       }
     }

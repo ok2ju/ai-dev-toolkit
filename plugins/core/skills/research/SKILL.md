@@ -4,7 +4,7 @@ description: Investigate a question against high-trust primary sources and captu
 argument-hint: "What should be researched? (add `as html` for an HTML report)"
 ---
 
-Spin up a **background agent** to do the research, so you keep working while it reads.
+Spin up a **background agent** to do the research, so you keep working while it reads. Spawn it as `general-purpose` with `model: sonnet`: an agent with no model named inherits the session model.
 
 Its job:
 

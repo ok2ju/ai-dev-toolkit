@@ -5,7 +5,7 @@ Proves UI claims in a real browser.
 | Kind | Name | What it does |
 |------|------|--------------|
 | Skill | `prove-ui` | Turns a UI claim into measurable specs, checks the app is running, and reports one verdict per spec with a screenshot path. |
-| Agent | `ui-checker` | Drives the browser in its own context, measures the DOM and computed styles, saves screenshots and a replayable `checks.md`. Spawned by `prove-ui`. |
+| Agent | `ui-checker` | Drives the browser in its own context, measures the DOM and computed styles, saves screenshots and a replayable `checks.md`. Spawned by `prove-ui`. Runs on `haiku`. |
 
 ```
 /prove-ui no horizontal scroll on /checkout at 375px http://localhost:5173

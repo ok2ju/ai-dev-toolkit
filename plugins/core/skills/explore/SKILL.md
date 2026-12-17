@@ -44,7 +44,7 @@ The raw reading does not belong in this conversation. Its output is `notes.md`; 
 
 Each one gets: the task in one sentence, its own job and no other, and three standing rules — **read-only**, **return `file:line` evidence rather than prose**, **propose no solutions**. Tell every agent to name what it could not read; that list becomes **Open questions**, and an agent that was not asked for it will quietly return a confident gap instead.
 
-Use a read-only agent — the harness's `Explore`, or any equivalent locator. Not a general-purpose agent holding write tools: this phase changes nothing, and an agent that can edit will eventually decide to.
+Use a read-only agent — the harness's `Explore`, or any equivalent locator. Not a general-purpose agent holding write tools: this phase changes nothing, and an agent that can edit will eventually decide to. Pass `model: sonnet` on each spawn: an agent with no model named inherits the session model, and locating code does not need it.
 
 Two things stay here:
 

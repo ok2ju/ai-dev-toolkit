@@ -11,6 +11,7 @@ description: >
   review-mr, which posts the findings. Does not comment, approve, merge, or
   edit.
 tools: [Read, Grep, Glob, Bash]
+model: opus
 ---
 
 # MR reviewer

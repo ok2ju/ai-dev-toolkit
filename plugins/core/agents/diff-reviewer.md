@@ -9,6 +9,7 @@ description: >
   my diff", "review my changes", "check before commit", or one slice of a
   large diff. Does not edit, commit, or push.
 tools: [Read, Grep, Glob, Bash]
+model: opus
 ---
 
 # Diff reviewer
