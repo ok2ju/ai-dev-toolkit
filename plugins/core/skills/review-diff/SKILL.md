@@ -67,13 +67,13 @@ The user named one → use it. Otherwise:
 - `deep` — any changed path matches a **Deep paths** entry in `REVIEW.md`.
 - `standard` — everything else.
 
-**Risk.** Set it from the full scope's file list, `git diff --name-only <base> <snapshot>`, never from who wrote the change. Rounds 2 and 3 too: the finders get only the delta, but the risk is for the whole change, and `open-mr` checks the MR against this same list. It is the number of human approvals the change deserves:
+**Risk.** Set it from the full scope's file list, `git diff --name-status <base> <snapshot>`, never from who wrote the change. Rounds 2 and 3 too: the finders get only the delta, but the risk is for the whole change, and `open-mr` checks the MR against this same list. It is the number of human approvals the change deserves:
 
 - `high` — a changed path matches **Deep paths** in `REVIEW.md`, or is a CI/CD pipeline file (`.github/workflows/`, `.gitlab-ci.yml`, `Jenkinsfile`). Suggests 2 approvals.
-- `low` — every changed path is docs, comments, or tests. Suggests none once the review is clean.
+- `low` — every changed path is docs, comments, or an added test file (status `A`). Suggests none once the review is clean. An edited or deleted test file is `medium`: it can lower the bar for the code it checks.
 - `medium` — everything else. Suggests 1 approval.
 
-The reason names the path that decided it. The risk is advice: CODEOWNERS and branch protection enforce approvals, not this skill. It reads paths only, so an additive change behind a flag still shows as `medium`.
+The reason names the path that decided it. The risk is advice: CODEOWNERS and branch protection enforce approvals, not this skill. It reads the file list only, so an additive change behind a flag still shows as `medium`.
 
 ## 3. Find
 

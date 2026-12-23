@@ -41,7 +41,7 @@ If the diff exceeds what you can hold, review file by file, largest first, and l
 3. **Errors, data loss, concurrency** — new `catch` that swallows, retry without a limit, a write with no rollback path, shared state read and written without a lock.
 4. **Secrets and inputs** — tokens, keys, internal URLs, customer names in fixtures. Unvalidated input crossing a trust boundary.
 5. **Leftovers** — debug prints, commented-out code, `TODO` with no owner, a dependency added for three lines.
-6. **Tests** — does any changed branch have a check that fails when the logic breaks? If not, name the missing case.
+6. **Tests** — does any changed branch have a check that fails when the logic breaks? If not, name the missing case. An existing test deleted, skipped, or loosened — an assertion removed, an expected value changed to match the new output — is `important`, unless the task or plan asks for that behaviour change.
 7. **Proof** — only when the parent gives you `.scratch/<slug>/state.md`. Read its recorded criterion results before the code. A criterion ticked with no recorded output, or with a check that cannot fail when the claim is false, is unproven. A changed path that no criterion runs is unproven too. Report each at the changed line it leaves unproven, naming the criterion. Then read hardest where the proof is weakest. No `state.md` → skip this item; `open-mr` collects the proof for small changes.
 
 Judge the change against the conventions of the files around it, not against a house style you brought with you. Read a neighbouring file before calling something non-idiomatic.
@@ -60,7 +60,7 @@ path/to/file.ts:42: <tag>: <problem>. Fails when: <input or state>. Fix: <fix>.
 
 Tag is one of:
 
-- `important` — the change introduces wrong behaviour, data loss, a security hole, a crash, or leaves a changed branch untested.
+- `important` — the change introduces wrong behaviour, data loss, a security hole, a crash, leaves a changed branch untested, or weakens an existing test.
 - `nit` — real but harmless: a leftover, a misleading name, a dead branch. Never formatting or style taste.
 - `pre-existing` — a real bug in code the change did not introduce. Tagged so the author is not blamed for it.
 

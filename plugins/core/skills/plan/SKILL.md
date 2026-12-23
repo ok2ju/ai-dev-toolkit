@@ -93,4 +93,4 @@ Once `ship` starts, `plan.md` stops changing. Reality diverging from the plan is
 
 Rewrite the plan only when the **Goal** or the acceptance criteria change. That is a new decision, so put it to the user.
 
-Finish by showing the acceptance criteria and asking whether they are the right bar. Suggest `to-issues` when the work spans sessions or people.
+Finish by showing the acceptance criteria and asking whether they are the right bar. Suggest `to-issues` when the work spans sessions or people. When a caller or user can observe the new behaviour, tell the user to type `/write-test-scenarios` before `/ship`: it turns these criteria into tests they review first. Always say so for auth, money, migrations, and data deletion. Only the user can start it.

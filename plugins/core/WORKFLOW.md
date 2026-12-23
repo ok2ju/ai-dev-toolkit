@@ -1,6 +1,6 @@
 # The workflow
 
-Seventeen skills and three agents, one loop: **map the code, decide the approach, build it, prove it.**
+Eighteen skills and three agents, one loop: **map the code, decide the approach, build it, prove it.**
 
 Install once, use in every repository. Nothing here is specific to a project, a language, or a stack — see [Using this in every project](#using-this-in-every-project).
 
@@ -35,6 +35,7 @@ Everything lives in one directory per task, named by a kebab-case slug:
 .scratch/<slug>/
 ├── notes.md    # explore  → what exists today
 ├── plan.md     # plan     → the approach and its acceptance criteria
+├── tests.md    # write-test-scenarios → which acceptance tests exist, and what each did before the code
 ├── state.md    # ship     → what is built, what is next, what deviated
 ├── review.md   # review-diff, review-mr → one block per review round
 └── issues/     # to-issues → vertical slices, for L-tier work only
@@ -44,6 +45,7 @@ Everything lives in one directory per task, named by a kebab-case slug:
 |------|-----------|---------|-----------|
 | `notes.md` | `explore` | `plan`, `ship` | Append-only once `plan` starts. |
 | `plan.md` | `plan` | `ship` | **Frozen** once `ship` starts. |
+| `tests.md` | `write-test-scenarios` | `ship` | Append-only, one block per task or issue. Optional. It points at the tests, which are committed in the repo and not kept here. |
 | `state.md` | `ship` | `explore`, `ship`, `handoff` | Rewritten continuously. The resume point. |
 | `review.md` | `review-diff`, `review-mr` | the same skills, next round | Append-only, one block per round. Lets a later round review only the delta and never repeat a finding. Without a task slug it lives in `.scratch/review-<branch>/` or `.scratch/mr-<iid>/`. |
 
@@ -62,17 +64,18 @@ Size the task yourself, then run that much process and no more.
 | Tier | Looks like | What you run |
 |------|-----------|--------------|
 | **S** | Cause already known, one or two files, no new interface | Nothing. Ask for the fix, then `review-diff`. No artifacts beyond the review's own round log. |
-| **M** | Three to ten files, one subsystem, real unknowns | `explore` → `plan` → `ship` → `review-diff` |
-| **L** | New subsystem, migration, schema or contract change, multi-session | `explore` → `plan` → `grill-me` → `to-issues` → `ship` per issue |
+| **M** | Three to ten files, one subsystem, real unknowns | `explore` → `plan` → `write-test-scenarios` → `ship` → `review-diff` |
+| **L** | New subsystem, migration, schema or contract change, multi-session | `explore` → `plan` → `grill-me` → `to-issues` → `write-test-scenarios` and `ship` per issue |
 
-Four rules, because this is where the workflow actually succeeds or fails:
+Five rules, because this is where the workflow actually succeeds or fails:
 
 - **When two tiers fit, take the lower one.** A task can be promoted the moment it outgrows its tier — `notes.md` survives a re-plan. Process spent on a task that never needed it is not refundable.
 - **Size by blast radius, not by how the request was worded.** "Just add a field" that lands in a migration, an API response, and three clients is **L** in an **S** costume.
 - **Unknowns count.** Two files you have never read is not **S**.
 - **Auth, money, migrations, and anything that deletes data is at least M**, whatever its line count. Those are the changes where being wrong is expensive to undo.
+- **`write-test-scenarios` is the optional step.** Run it when a caller or user can observe the new behaviour, and always for the four areas above. Skip it for styling, docs, and config. Skipping means not typing it: only you can start it, and `ship` applies its rules only when `tests.md` exists. **S** never reaches it, and puts its one failing case in the regular suite.
 
-That last rule is the one worth pinning where it will actually fire — see the `CLAUDE.md` line under [Using this in every project](#using-this-in-every-project).
+The auth-and-money rule is the one worth pinning where it will actually fire — see the `CLAUDE.md` line under [Using this in every project](#using-this-in-every-project).
 
 ---
 
@@ -103,9 +106,21 @@ It writes down the options it rejected with one line each, orders the steps so e
 
 Then it freezes. It ends by suggesting `grill-me` when the decisions are load-bearing, and `to-issues` when the work spans sessions or people.
 
+### `write-test-scenarios` → `tests.md`
+
+Turns the acceptance criteria into a few runnable tests while the code still does not exist, so a test cannot be shaped to fit what got built. You pass it your worry — what could look fine and still be wrong — and it writes flow, property, or differential tests that observe the system from the outside.
+
+It runs them against today's code and sorts the results. A test for new behaviour must fail because the behaviour is missing, not because of an import error. A guard for old behaviour passes, and has to be seen failing once when the guarded line breaks.
+
+Then it stops. You read every test, commit them, and add a deny rule for that one folder, such as `Edit(/tests/acceptance/<slug>/**)`. A few short tests are cheaper to review than the whole change at the end. Remove the rule right before the merge.
+
+The order comes from [Rethinking Claude Code best practices](https://claude.dev/blog/rethinking-claude-code-best-practices/#write-the-tests-first).
+
 ### `ship` → `state.md`
 
 Reads state, then plan, then notes. Builds one step, runs the checks, updates `state.md`, then starts the next step — in that order, because a state file written at the end of the session is a state file that never gets written.
+
+When `tests.md` exists, `ship` records the commit that holds the acceptance tests before it writes code, and runs them after every step. Tests due at a later step may stay red. At the end it diffs the folder against that commit: a changed test means the results prove nothing. A wrong test comes back to you.
 
 Then it works the acceptance criteria one by one, running each and recording the actual output. It never ticks a box it did not run. A failing criterion is a reported result, not something to smooth over.
 
@@ -124,11 +139,12 @@ say the task → /review-diff → /commit
 # M
 /explore <task>   → notes.md
 /plan             → plan.md      (asks you to sign off the criteria)
+/write-test-scenarios <worry> → tests.md   (optional: you review, /commit, lock)
 /ship             → state.md     (updated after every step)
                   → /review-diff → /commit → push → /open-mr
 
 # L
-/explore → /plan → /grill-me → /to-issues → /ship per issue → /review-diff → /commit → /open-mr per issue
+/explore → /plan → /grill-me → /to-issues → [/write-test-scenarios →] /ship per issue → /review-diff → /commit → /open-mr per issue
 
 # resuming after a break, a crash, or a new session
 /ship <slug>      → reads state.md, continues from Next
@@ -171,7 +187,7 @@ One comparison using `<` where it needs `<=`. Fix it, add the failing case as a 
 /explore add pagination to the orders list endpoint
 ```
 
-Eight files, unknowns in how the existing list query is built. `explore` traces `GET /orders` from route to SQL, greps the response shape and counts four consumers, records the test command. `/plan` reuses the repo's existing cursor helper found in the notes rather than writing an offset scheme, rejects offset pagination in one line, and writes four runnable criteria. `/ship` builds four steps, updating `state.md` after each, runs all four criteria, and reports one failing on empty result sets — then fixes that and re-runs.
+Eight files, unknowns in how the existing list query is built. `explore` traces `GET /orders` from route to SQL, greps the response shape and counts four consumers, records the test command. `/plan` reuses the repo's existing cursor helper found in the notes rather than writing an offset scheme, rejects offset pagination in one line, and writes four runnable criteria. `/write-test-scenarios rows repeated across pages` writes three tests: two fail because no cursor exists, and one guards today's response for the four consumers. You read them, commit them, and lock the folder. `/ship` builds four steps, updating `state.md` after each, runs all four criteria, and reports one failing on empty result sets — then fixes that and re-runs.
 
 **L — a change with a contract in it.**
 
@@ -179,7 +195,7 @@ Eight files, unknowns in how the existing list query is built. `explore` traces 
 /explore move from API keys to short-lived tokens
 ```
 
-`explore` maps every auth entry point and counts 31 call sites. `/plan` proposes a dual-accept window, rejects a hard cutover with the reason, and names the rollback. `/grill-me` walks the decision tree — token lifetime, refresh, revocation, what happens to existing integrations — one question at a time. `/to-issues` cuts six vertical slices, each demoable. `/ship` runs per issue, each with its own state, each ending in `review-diff`. `/handoff` fires twice along the way, and both times the next session starts cold and productive.
+`explore` maps every auth entry point and counts 31 call sites. `/plan` proposes a dual-accept window, rejects a hard cutover with the reason, and names the rollback. `/grill-me` walks the decision tree — token lifetime, refresh, revocation, what happens to existing integrations — one question at a time. `/to-issues` cuts six vertical slices, each demoable. `/write-test-scenarios` then `/ship` runs per issue, each with its own state, each ending in `review-diff`. `/handoff` fires twice along the way, and both times the next session starts cold and productive.
 
 ---
 
@@ -219,6 +235,7 @@ Stated up front, because a workflow that only documents its happy path is advert
 | Skills are model-invoked | The model may not pick a phase up from a phrasing you thought was obvious | Type the slash command. That is the whole fix. |
 | Criteria can be theatre | Criteria written vaguely enough to always pass | Every criterion needs a command or an observable result. Vague ones are the smell. |
 | Verification is instruction, not enforcement | Nothing physically stops a run from skipping the checks | Add a `Stop` or `PostToolUse` hook that runs your test command. This plugin ships none on purpose — a hook executes code on your machine, and that call is yours to make per project. |
+| The test lock has gaps | The deny rule covers Claude's edit tools and the Bash file commands it recognises. A script may still change a locked test | `ship` diffs the folder against the recorded commit, and `diff-reviewer` reports weakened tests. Both are instructions too, so run `git diff <sha> -- <folder>` yourself before the merge, and put the folder in CODEOWNERS when others can merge. |
 | `.scratch/` accumulates | Directories for tasks that shipped months ago | Delete them. They are notes, not history. |
 | Plans go stale | A frozen `plan.md` and a repo that moved on | `state.md` holds the drift; if the goal itself moved, re-plan rather than patch. |
 

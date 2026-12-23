@@ -100,7 +100,7 @@ Read hardest where the proof is weakest: the paths on the **Not checked** list a
 3. **Errors, data loss, concurrency** — a `catch` that swallows, retry without a limit, a write with no rollback, a migration with no way back, shared state read and written without a lock.
 4. **Secrets and inputs** — tokens, keys, internal URLs, customer data in fixtures. Unvalidated input crossing a trust boundary.
 5. **Leftovers** — debug prints, commented-out code, `TODO` with no owner.
-6. **Tests** — does each changed branch have a check that fails when the logic breaks? If not, name the missing case.
+6. **Tests** — does each changed branch have a check that fails when the logic breaks? If not, name the missing case. An existing test deleted, skipped, or loosened — an assertion removed, an expected value changed to match the new output — is `important`, unless the description or linked issue asks for that behaviour change.
 
 **Bug class.** When a problem is a pattern, `git grep` every instance at `<head>` and report it once: the first location leads the line, the rest go in `Also at: <path:line>, ...` before `Fix:`.
 
@@ -121,7 +121,7 @@ Line numbers are the MR head's (`git show <head>:<path>`), so they can be posted
 
 Intent findings first, then code findings, worst first within each. Tag is one of:
 
-- `important` — the MR introduces wrong behaviour, data loss, a security hole, a crash, or leaves a changed branch untested. For intent: the MR solves the wrong problem, misses a requirement, or carries no proof that it works.
+- `important` — the MR introduces wrong behaviour, data loss, a security hole, a crash, leaves a changed branch untested, or weakens an existing test. For intent: the MR solves the wrong problem, misses a requirement, or carries no proof that it works.
 - `nit` — real but harmless: a leftover, a misleading name, missing description. Never formatting or style taste.
 - `pre-existing` — a real bug in code the MR did not introduce. Tagged so the author is not blamed for it.
 

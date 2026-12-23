@@ -130,7 +130,7 @@ The label carries the `risk:` line of the last `review-diff` round, so a reviewe
 
 Read the last block of the review state file: `.scratch/<slug>/review.md`, else `.scratch/review-<branch>/review.md` with `/` in the branch replaced by `-`. Take its `risk:`, `snapshot:`, and `base:`.
 
-The risk is read from changed paths only, so it holds while the round saw every file this MR changes. A fix that edits the same files leaves it true. A file the round never saw can raise it, such as a pipeline file committed before a `HEAD`-scope round. Check that both objects still exist, then list the MR files the round never saw:
+The risk is read from the changed file list only, so it holds while the round saw every file this MR changes. A fix that edits the same files leaves it true. A file the round never saw can raise it, such as a pipeline file committed before a `HEAD`-scope round. Check that both objects still exist, then list the MR files the round never saw:
 
 ```bash
 git cat-file -e "<snapshot>" && git cat-file -e "<base>"

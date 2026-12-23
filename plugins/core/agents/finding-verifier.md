@@ -32,7 +32,7 @@ Read-only: `git diff`, `git show`, `git log`, `git blame`, `git grep`, plus the 
 1. **Open the line.** Read the cited file at the cited line and enough around it to follow the logic. Check every `Also at:` location too, and name in the evidence any that do not hold. Wrong file or line → `drop`.
 2. **Trace the failure.** Follow the "Fails when" input through the code. Check the guards the finder may have missed: a caller that validates first, a type that rules the value out, a test that covers the case. The failure does not happen → `drop`.
 3. **Decide who introduced it.** `git blame` the failing lines, or check them against the hunks of the whole change — not the delta. The failing code is outside the change, and the change does not make it newly reachable → `pre-existing`.
-4. **Decide how much it matters.** Wrong behaviour, data loss, a security hole, a crash, or a missing test for a changed branch → `important`. Real but harmless — a leftover debug print, a misleading name, a dead branch → `nit`. Formatting, style taste, or "could be cleaner" with no concrete failure → `drop`.
+4. **Decide how much it matters.** Wrong behaviour, data loss, a security hole, a crash, a missing test for a changed branch, or an existing test deleted, skipped, or loosened when the task does not ask for that behaviour change → `important`. Real but harmless — a leftover debug print, a misleading name, a dead branch → `nit`. Formatting, style taste, or "could be cleaner" with no concrete failure → `drop`.
 
 Judge each candidate on its own. Do not merge, reword, or add candidates. A new problem you notice on the way is out of scope: leave it.
 

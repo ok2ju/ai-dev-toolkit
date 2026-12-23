@@ -40,7 +40,7 @@ Check `$head` matches the head SHA from the view. `--stat` only — the size and
 - Round 2 or 3 → pass the last head to the finders as a **delta**. Review the whole MR instead, still deduplicated against the file, when the head was rebased (`git merge-base --is-ancestor <last_head> "$head"` fails) or the base moved (`$base` differs from the recorded one — the target branch was merged in).
 - Three rounds done → do not run a fourth. List the findings recorded in the file and tell the user the approach needs another look.
 
-**Tier.** As in `review-diff`: the user's choice, else `quick` under 50 changed lines or docs-only, `deep` when a changed path matches **Deep paths** in `git show "$head":REVIEW.md`, `standard` otherwise. **Risk** follows `review-diff` step 2 too, from the `--stat` file list and the same `REVIEW.md`.
+**Tier.** As in `review-diff`: the user's choice, else `quick` under 50 changed lines or docs-only, `deep` when a changed path matches **Deep paths** in `git show "$head":REVIEW.md`, `standard` otherwise. **Risk** follows `review-diff` step 2 too, from `git diff --name-status "$base" "$head"` and the same `REVIEW.md`.
 
 ## 2. Find
 

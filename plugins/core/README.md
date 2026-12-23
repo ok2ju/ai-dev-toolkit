@@ -6,6 +6,7 @@ Habits worth having in every repository.
 |------|------|--------------|
 | Skill | `explore` | Maps the code a change will touch into `.scratch/<slug>/notes.md`. |
 | Skill | `plan` | Turns the notes into an approach with runnable acceptance criteria in `plan.md`. |
+| Skill | `write-test-scenarios` | Turns the plan's criteria into acceptance tests before the code exists, then stops for your review. Slash command only. |
 | Skill | `ship` | Builds the plan, checks it against those criteria, keeps `state.md` current. |
 | Skill | `review-diff` | Reviews the working diff or branch before commit or PR: parallel finders, then verifiers vote (except the `quick` tier). |
 | Skill | `review-mr` | Reviews an existing MR or PR, intent first, verifies the findings, and posts them to it. |
@@ -25,10 +26,10 @@ Habits worth having in every repository.
 | Agent | `mr-reviewer` | Reviews an existing MR or PR: intent first, code only once the intent holds. Spawned by `review-mr`. Runs on `opus`. |
 | Agent | `finding-verifier` | Checks candidate findings against the code and votes `important`, `nit`, `pre-existing`, or `drop`. Spawned three at a time by both review skills. Runs on `opus`. |
 
-The first three are one loop: **map → decide → build and prove**. State lives in files under `.scratch/<slug>/`, so the chain survives a lost context instead of relying on the model to remember where it was. The other fourteen plug into that loop or stand alone. Reading-heavy work is delegated: `explore` fans the codebase reading out to read-only subagents, `review-diff` hands the diff to `diff-reviewer` finders and their findings to `finding-verifier`, and `research` sends a background agent to primary sources — so the conversation keeps its room for deciding and building. No agent inherits the session model: the three agents above pin `opus` in their frontmatter, and the skills name a model where they spawn a built-in agent (`sonnet` for `explore`, `statechart` and `research`, `haiku` for `automate-me`).
+The first four are one loop: **map → decide → set the bar → build and prove**. Setting the bar is optional: you type it, or you skip it. State lives in files under `.scratch/<slug>/`, so the chain survives a lost context instead of relying on the model to remember where it was. The other fourteen plug into that loop or stand alone. Reading-heavy work is delegated: `explore` fans the codebase reading out to read-only subagents, `review-diff` hands the diff to `diff-reviewer` finders and their findings to `finding-verifier`, and `research` sends a background agent to primary sources — so the conversation keeps its room for deciding and building. No agent inherits the session model: the three agents above pin `opus` in their frontmatter, and the skills name a model where they spawn a built-in agent (`sonnet` for `explore`, `statechart` and `research`, `haiku` for `automate-me`).
 
 ```
-/explore <task> → /plan → /ship → /review-diff
+/explore <task> → /plan → [/write-test-scenarios] → /ship → /review-diff
 ```
 
 Enter mid-chain whenever the earlier artifact already exists. Skip the loop entirely for a one-or-two-file fix whose cause you already know — that is what `review-diff` alone is for.
@@ -57,7 +58,7 @@ Optional file at a repository's root, written by its code owners. `review-diff`,
 3
 ```
 
-**Skip** paths get no findings. A change under a **Deep paths** entry runs the `deep` tier and gets `risk: high` in the report, which suggests two human approvals; CI/CD pipeline files get `high` too, docs-and-tests-only changes get `low`, everything else `medium`. **Nit cap** limits `nit` lines per report (default 3). When the same finding keeps coming back across reviews, write the rule here or in `CLAUDE.md` instead of fixing it again each round.
+**Skip** paths get no findings. A change under a **Deep paths** entry runs the `deep` tier and gets `risk: high` in the report, which suggests two human approvals; CI/CD pipeline files get `high` too, changes to only docs and added test files get `low`, everything else `medium`. **Nit cap** limits `nit` lines per report (default 3). When the same finding keeps coming back across reviews, write the rule here or in `CLAUDE.md` instead of fixing it again each round.
 
 ## Install
 
