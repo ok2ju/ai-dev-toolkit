@@ -1,6 +1,6 @@
 ---
 name: review-diff
-description: Review the working diff before commit or PR — correctness, security, leftovers — with parallel finders and independent verifiers, so only findings most voters agree are real come back (the quick tier skips the verifiers). Use when the user says "review my diff", "review my changes", or "check before commit". Takes an optional tier (quick, standard, deep) and "full" to restart the round count.
+description: Review the working diff before commit or PR — correctness, security, leftovers, the repo's written guidelines — with parallel finders and independent verifiers, so only findings most voters agree are real come back (the quick tier skips the verifiers). Use when the user says "review my diff", "review my changes", or "check before commit". Takes an optional tier (quick, standard, deep) and "full" to restart the round count.
 ---
 
 # Review diff
@@ -77,13 +77,23 @@ The reason names the path that decided it. The risk is advice: CODEOWNERS and br
 
 ## 3. Find
 
-Spawn the finders in one message so they run in parallel. Each gets the scope (the delta range on round 2+, with the full scope named for context), the changed-file list, its lens, and anything it would otherwise guess — the task this diff implements, and `.scratch/<slug>/plan.md` when one exists, so it judges the change against what was decided rather than its own idea of the goal. Give `.scratch/<slug>/state.md` too when it exists: the `failure` finder (or the only one) checks the recorded criterion results against the diff.
+**Guideline files.** List the files that hold this repo's written rules:
+
+```bash
+git ls-files --cached --others --exclude-standard | grep -E '^REVIEW\.md$|(^|/)(CLAUDE|AGENTS|CONTRIBUTING)\.md$'
+```
+
+Keep a file when a changed path sits in or under its directory; one in `.github/`, `docs/`, or `.claude/` at the root covers the whole repo. Do not read them here.
+
+Spawn the finders in one message so they run in parallel. Each gets the scope (the delta range on round 2+, with the full scope named for context), the changed-file list, the guideline files, its lens, and anything it would otherwise guess — the task this diff implements, and `.scratch/<slug>/plan.md` when one exists, so it judges the change against what was decided rather than its own idea of the goal. Give `.scratch/<slug>/state.md` too when it exists: the `failure` finder (or the only one) checks the recorded criterion results against the diff.
 
 | Tier | Finders |
 |------|---------|
 | `quick` | 1, no lens (all checks) |
-| `standard` | 3, one per lens: `correctness`, `failure`, `security` |
-| `deep` | 6, two per lens |
+| `standard` | 3, one per lens: `correctness`, `failure`, `security` — plus 1 `guidelines` |
+| `deep` | 6, two per lens — plus 1 `guidelines` |
+
+No guideline file covers the change → no `guidelines` finder.
 
 **Large diff** (roughly 20+ files or a few thousand changed lines): split by slice instead of by lens. Cut the file list by subsystem, not alphabetically, so a changed signature and its callers land in the same slice. At most 6 slices; each finder gets one slice and no lens. Tell each its slice is a slice.
 
@@ -95,7 +105,7 @@ The agent is `core:diff-reviewer` where another installed plugin also defines a 
 
 Otherwise merge the finder lines into one list. Drop exact duplicates and any finding already in the state file. Number the rest `F1..Fn`. Nothing left → skip to step 5.
 
-Spawn 3 `finding-verifier` agents in one message (`core:finding-verifier` on a name clash). Give each the full scope, the delta on round 2+, and the same full numbered list. The full scope is what they judge `pre-existing` against: code round 1's change introduced is still the author's on round 3. Each votes on every candidate: `important`, `nit`, `pre-existing`, or `drop`.
+Spawn 3 `finding-verifier` agents in one message (`core:finding-verifier` on a name clash). Give each the full scope, the delta on round 2+, the guideline files, and the same full numbered list. The full scope is what they judge `pre-existing` against: code round 1's change introduced is still the author's on round 3. Each votes on every candidate: `important`, `nit`, `pre-existing`, or `drop`.
 
 Count the votes per candidate:
 
@@ -121,4 +131,4 @@ Then say what happens next: fix, or commit. Nothing found is a complete answer �
 
 ## REVIEW.md
 
-Optional, at the repo root, written by the code owners. Finders and verifiers read it next to `CLAUDE.md`. This skill reads only **Deep paths** and **Nit cap** from it. The format is in this plugin's README. When the same kind of finding keeps coming back across reviews, the fix belongs there, in `CLAUDE.md`, or in a lint rule — not in another round.
+Optional, at the repo root, written by the code owners. Finders and verifiers read it next to the other guideline files. This skill reads only **Deep paths** and **Nit cap** from it. The format is in this plugin's README. When the same kind of finding keeps coming back across reviews, the fix belongs there, in `CLAUDE.md`, or in a lint rule — not in another round.

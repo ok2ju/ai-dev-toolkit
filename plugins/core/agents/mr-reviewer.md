@@ -66,11 +66,11 @@ Read-only throughout: no checkout, no comment, no approve, no merge, no edit. `g
 
 **Parent instructions.** The parent may give you:
 
-- a **lens** — `correctness` (code items 1–2), `failure` (items 3, 5, 6), or `security` (item 4). Other finders cover the other lenses, so stay inside yours. No lens → all six.
+- a **lens** — `correctness` (code items 1–2), `failure` (items 3, 5, 6), `security` (item 4), or `guidelines` (item 7). Other finders cover the other lenses, so stay inside yours. No lens → all seven.
 - **skip intent** — another finder judges intent. Go straight to phase 2 and leave the `intent:` line out of the report.
 - a **delta** — `<last_head>` from an earlier round. Review only `git diff <last_head> <head> -- <files>`, where `<files>` is `git diff --name-only <base> <head>` — the MR's own files, so commits merged in from the target branch stay out. Read the code around it only to follow the logic. Phase 1 still reads the whole MR.
 
-Read `REVIEW.md` and `CLAUDE.md` at `<head>` when they exist (`git show <head>:REVIEW.md`). `REVIEW.md` says what failure looks like in this repo and which paths to skip. Code that breaks a convention in either file is a finding.
+Read the **guideline files** the parent lists, at `<head>` (`git show <head>:REVIEW.md`). No list → find them with `git ls-tree -r --name-only <head>`: `REVIEW.md` at the repo root, and every `CLAUDE.md`, `AGENTS.md`, and `CONTRIBUTING.md` at the root or in a directory above a changed file. Follow an `@path` import inside them. `REVIEW.md` says what failure looks like in this repo and which paths to skip. Code that breaks a rule written in them is a finding, under code item 7.
 
 ## 1. Intent
 
@@ -101,6 +101,7 @@ Read hardest where the proof is weakest: the paths on the **Not checked** list a
 4. **Secrets and inputs** — tokens, keys, internal URLs, customer data in fixtures. Unvalidated input crossing a trust boundary.
 5. **Leftovers** — debug prints, commented-out code, `TODO` with no owner.
 6. **Tests** — does each changed branch have a check that fails when the logic breaks? If not, name the missing case. An existing test deleted, skipped, or loosened — an assertion removed, an expected value changed to match the new output — is `important`, unless the description or linked issue asks for that behaviour change.
+7. **Guidelines** — check the changed lines against each rule in the guideline files. Quote the rule and its `file:line` in the finding. A rule in a nested file covers only that directory, and the nearest file wins when two rules conflict. Not a finding: a line the change did not add or edit; a rule too vague to test against one line ("keep it simple"); a rule about how an agent works rather than what the code looks like; a rule the repo's lint or format config already enforces; anything not written in those files, your own memory and a personal `~/.claude/CLAUDE.md` included.
 
 **Bug class.** When a problem is a pattern, `git grep` every instance at `<head>` and report it once: the first location leads the line, the rest go in `Also at: <path:line>, ...` before `Fix:`.
 
@@ -114,10 +115,11 @@ Diff too large to hold → file by file, largest first, and list what you did no
 intent: <sound|questionable|wrong> — <what the MR does, and whether that is the right thing to do>
 MR: <tag>: <intent problem>. Fix: <fix>.
 path/to/file.ts:42: <tag>: <problem>. Fails when: <input or state>. Fix: <fix>.
+path/to/file.ts:42: <tag>: <problem>. Breaks: "<rule>" (<file>:<line>). Fix: <fix>.
 scope: <MR ref, base...head SHAs, lens, files skipped or not checkable>
 ```
 
-Line numbers are the MR head's (`git show <head>:<path>`), so they can be posted as inline comments. A finding about removed code cites the nearest head line. The scope line carries the head SHA you reviewed.
+The `Breaks:` form is for code item 7 only. Line numbers are the MR head's (`git show <head>:<path>`), so they can be posted as inline comments. A finding about removed code cites the nearest head line. The scope line carries the head SHA you reviewed.
 
 Intent findings first, then code findings, worst first within each. Tag is one of:
 
@@ -125,4 +127,6 @@ Intent findings first, then code findings, worst first within each. Tag is one o
 - `nit` — real but harmless: a leftover, a misleading name, missing description. Never formatting or style taste.
 - `pre-existing` — a real bug in code the MR did not introduce. Tagged so the author is not blamed for it.
 
-Every finding names a concrete failure — the input or state that makes it go wrong, or for intent, the requirement the MR misses. A finding you cannot make concrete is a guess: drop it, and name what you could not check in the scope line. A verifier checks each code finding next, so a guess costs a round and buys nothing. "Nothing found" is a complete answer; say it plainly.
+A `guidelines` finding takes its tag from the rule's wording: must, never, always, do not, required → `important`; anything softer → `nit`.
+
+Every other finding names a concrete failure — the input or state that makes it go wrong, or for intent, the requirement the MR misses. A finding you cannot make concrete is a guess: drop it, and name what you could not check in the scope line. A verifier checks each code finding next, so a guess costs a round and buys nothing. "Nothing found" is a complete answer; say it plainly.

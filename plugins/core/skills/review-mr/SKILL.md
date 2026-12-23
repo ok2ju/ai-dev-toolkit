@@ -44,13 +44,21 @@ Check `$head` matches the head SHA from the view. `--stat` only — the size and
 
 ## 2. Find
 
-Spawn the finders in one message. Each gets the MR ref, the host, `<head>` and `<base>`, the delta when there is one, its lens, and anything the user said about what to focus on.
+List the guideline files at the head, and keep the ones that cover a changed path, as `review-diff` step 3 does:
+
+```bash
+git ls-tree -r --name-only "$head" | grep -E '^REVIEW\.md$|(^|/)(CLAUDE|AGENTS|CONTRIBUTING)\.md$'
+```
+
+Spawn the finders in one message. Each gets the MR ref, the host, `<head>` and `<base>`, the delta when there is one, the guideline files, its lens, and anything the user said about what to focus on.
 
 | Tier | Finders |
 |------|---------|
 | `quick` | 1, no lens |
-| `standard` | 3: `correctness`, `failure`, `security` |
-| `deep` | 6, two per lens |
+| `standard` | 3: `correctness`, `failure`, `security` — plus 1 `guidelines` |
+| `deep` | 6, two per lens — plus 1 `guidelines` |
+
+No guideline file covers the change → no `guidelines` finder.
 
 Only one finder judges intent: the first `correctness` one (or the only one). Tell every other finder **skip intent**.
 
@@ -62,7 +70,7 @@ Intent `wrong` → discard every code finding and skip step 3. A change that sho
 
 ## 3. Verify
 
-`quick` skips this step. Otherwise do what `review-diff` step 4 does: merge the `path:line` findings, drop exact duplicates and any finding already in the state file, number them, and spawn 3 `finding-verifier` agents (`core:finding-verifier` on a name clash). Give each `<base>`, `<head>`, the delta when there is one, and the numbered list. Keep a finding when 2 of 3 votes are not `drop`; tag it with its most common non-`drop` vote, tie → `important` over `pre-existing` over `nit`.
+`quick` skips this step. Otherwise do what `review-diff` step 4 does: merge the `path:line` findings, drop exact duplicates and any finding already in the state file, number them, and spawn 3 `finding-verifier` agents (`core:finding-verifier` on a name clash). Give each `<base>`, `<head>`, the delta when there is one, the guideline files, and the numbered list. Keep a finding when 2 of 3 votes are not `drop`; tag it with its most common non-`drop` vote, tie → `important` over `pre-existing` over `nit`.
 
 `MR:` intent findings skip the verifiers: they are judgements about the request, not about a line of code.
 
@@ -85,6 +93,8 @@ Write comments in plain English for the author, not in the agent's compressed fo
 
 <fix>.
 ```
+
+A guideline finding quotes the rule and names its `file:line` in place of the trigger.
 
 The tag is the finding's: `important`, `nit`, or `pre-existing`. A `pre-existing` comment says the MR did not introduce the bug, so the author is not blamed for it.
 
