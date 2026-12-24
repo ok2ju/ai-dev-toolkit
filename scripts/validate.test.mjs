@@ -95,12 +95,47 @@ test('frontmatter missing a required field', (t) => {
 });
 
 test('an agent must pin a known model', (t) => {
-  const agent = (modelLine) => `---\nname: scout\ndescription: One line.\n${modelLine}---\nbody\n`;
+  const agent = (modelLine) => `---\nname: scout\ndescription: One line.\neffort: low\n${modelLine}---\nbody\n`;
   const withAgent = (modelLine) => ({ ...base(), 'plugins/core/agents/scout.md': agent(modelLine) });
   assert.match(problems(t, withAgent('')).join('\n'), /scout.md: frontmatter missing "model"/);
   assert.match(problems(t, withAgent('model: gpt\n')).join('\n'), /scout.md: frontmatter "model" must be .* not "gpt"/);
   assert.deepEqual(problems(t, withAgent('model: opus\n')), []);
   assert.deepEqual(problems(t, withAgent('model: claude-opus-5-5\n')), []);
+});
+
+test('an agent must pin a known effort', (t) => {
+  const agent = (effortLine) => `---\nname: scout\ndescription: One line.\nmodel: opus\n${effortLine}---\nbody\n`;
+  const withAgent = (effortLine) => ({ ...base(), 'plugins/core/agents/scout.md': agent(effortLine) });
+  assert.match(problems(t, withAgent('')).join('\n'), /scout.md: frontmatter missing "effort"/);
+  assert.match(problems(t, withAgent('effort: huge\n')).join('\n'), /scout.md: frontmatter "effort" must be .* not "huge"/);
+  assert.deepEqual(problems(t, withAgent('effort: xhigh\n')), []);
+});
+
+test('a block-scalar description is read, and an empty one is missing', (t) => {
+  const skill = (description) => `---\nname: demo\ndescription: >\n${description}---\nbody\n`;
+  const withSkill = (description) => ({ ...base(), 'plugins/core/skills/demo/SKILL.md': skill(description) });
+  assert.deepEqual(problems(t, withSkill('  Two lines,\n  folded.\n')), []);
+  assert.match(problems(t, withSkill('')).join('\n'), /SKILL.md: frontmatter missing "description"/);
+  assert.match(problems(t, withSkill(`  ${'x'.repeat(1600)}\n`)).join('\n'), /description is 1600 characters/);
+});
+
+test('a skill stays under the line limit', (t) => {
+  const files = base();
+  files['plugins/core/skills/demo/SKILL.md'] = SKILL + 'line\n'.repeat(500);
+  assert.match(problems(t, files).join('\n'), /SKILL.md: 50\d lines; keep SKILL.md under 500/);
+});
+
+test('a skill cites only files and names that exist', (t) => {
+  const files = base();
+  files['plugins/core/skills/demo/SKILL.md'] =
+    SKILL + 'Read `references/gone.md`, then `agents/gone.md`. Spawn `core:gone`, then `core:scout` and `core:demo`. Spawn the `ghost` agent, a `scout` agent, and an `Explore` agent.\n';
+  files['plugins/core/agents/scout.md'] = '---\nname: scout\ndescription: One line.\nmodel: opus\neffort: low\n---\nbody\n';
+  assert.deepEqual(problems(t, files), [
+    'plugins/core/skills/demo/SKILL.md: cites references/gone.md, which does not exist',
+    'plugins/core/skills/demo/SKILL.md: cites agents/gone.md, which does not exist',
+    'plugins/core/skills/demo/SKILL.md: cites core:gone, which is no skill or agent of this plugin',
+    'plugins/core/skills/demo/SKILL.md: cites the ghost agent, which this plugin does not define',
+  ]);
 });
 
 test('hook commands need ${CLAUDE_PLUGIN_ROOT}', (t) => {

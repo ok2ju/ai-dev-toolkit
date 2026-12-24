@@ -39,7 +39,7 @@ A route behind a login: ask the user to log in or to give a test-account path. N
 
 ## 3. Send the specs to ui-checker
 
-Spawn the `ui-checker` agent. Give it the base URL, the comparison URL if any, the numbered specs, and the output dir:
+Spawn the `ui-checker` agent. One agent takes at most 10 specs: every screenshot it saves also lands in its context. More than 10 → split them into groups of up to 10, specs with the same route and viewport together, and spawn one agent per group in one message. Give each the base URL, the comparison URL if any, its numbered specs, and the output dir:
 
 - `.scratch/<slug>/ui/` when a task slug exists.
 - The scratchpad directory otherwise.

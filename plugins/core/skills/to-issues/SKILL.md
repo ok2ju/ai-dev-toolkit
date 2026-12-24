@@ -7,12 +7,7 @@ description: Break a plan, spec, or PRD into independently-grabbable issues usin
 
 Break a plan into independently-grabbable issues using vertical slices (tracer bullets).
 
-Issue tracker.
-
-> Explainer: The "issue tracker" is where issues live for this repo. Skills like `to-issues` read from and write to it. Write a markdown file under `.scratch/`.
-
-Default posture:
-- Local markdown — issues live as files under .scratch/<feature>/ in this repo (good for solo projects or repos without a remote)
+Issues are markdown files in this repo, one per slice: `.scratch/<slug>/issues/<nn>-<short-name>.md`, numbered in dependency order. `<slug>` is the task whose `plan.md` is split. This skill publishes nothing to a remote tracker.
 
 ## Process
 
@@ -50,16 +45,16 @@ Ask the user:
 
 Iterate until the user approves the breakdown.
 
-### 5. Publish the issues to the issue tracker
+### 4. Write the issue files
 
-For each approved slice, publish a new issue to the issue tracker. Use the issue body template below. These issues are considered ready for AFK agents, so publish them with the correct triage label unless instructed otherwise.
-
-Publish issues in dependency order (blockers first) so you can reference real issue identifiers in the "Blocked by" field.
+For each approved slice, write one file from the template below. Write them in dependency order, blockers first, so **Blocked by** names real files. The `Confirmed:` line records the approval from step 3: `ship` stops on an issue without it, so never write it for a breakdown the user has not approved.
 
 <issue-template>
+Confirmed: <today's date>
+
 ## Parent
 
-A reference to the parent issue on the issue tracker (if the source was an existing issue, otherwise omit this section).
+`../plan.md`, or the issue this one was split from.
 
 ## What to build
 
@@ -69,16 +64,18 @@ Avoid specific file paths or code snippets — they go stale fast. Exception: if
 
 ## Acceptance criteria
 
-- [ ] Criterion 1
-- [ ] Criterion 2
-- [ ] Criterion 3
+- [ ] <claim> — `<command>` — <expected output>
+
+The contract is the one in `plan`: a claim with no command that can fail is not a criterion. Take them from the plan's acceptance criteria. Each plan criterion lands in exactly one issue.
 
 ## Blocked by
 
-- A reference to the blocking ticket (if any)
+- The file name of each blocking issue
 
 Or "None - can start immediately" if no blockers.
 
 </issue-template>
 
-Do NOT close or modify any parent issue.
+Do not edit `plan.md` or a parent issue.
+
+Then tell the user how to build one: `/ship .scratch/<slug>/issues/<nn>-<name>.md`. `ship` keeps that issue's state in `<nn>-<name>.state.md` beside it.

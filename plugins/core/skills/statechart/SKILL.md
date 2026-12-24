@@ -81,7 +81,7 @@ Keep it readable: aim for **about 20 arrows or fewer**.
 
 ## 5. Prove each break
 
-A break found by reading is a claim. Replay each rule-break path against the real code, one step per event: a test that walks the path, or a live repro. Report each break as **proven** (quote the decisive output line) or **not proven**. If the path does not reproduce, assume the reading was wrong until shown otherwise. This is the `prove-it` discipline; skip it only when the user asks for the chart alone.
+A break found by reading is a claim. Replay the three most severe rule-break paths against the real code, or the ones the user names, one step per event: a test that walks the path, or a live repro. Report each as **proven** (quote the decisive output line) or **not proven**. List every other break as **not replayed**, with its path, and offer to replay it. If the path does not reproduce, assume the reading was wrong until shown otherwise. This is the `prove-it` discipline; skip it only when the user asks for the chart alone.
 
 ## 6. Deliver
 

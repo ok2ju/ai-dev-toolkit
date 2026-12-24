@@ -22,11 +22,43 @@ const PLUGINS_DIR = 'plugins';
  */
 const AGENT_MODEL = /^(haiku|sonnet|opus|fable|inherit|claude-.+)$/;
 
+/**
+ * An agent with no "effort" runs at the effort of whatever spawned it, so its
+ * cost follows the session as well. Levels: code.claude.com/docs/en/sub-agents,
+ * "Frontmatter reference".
+ */
+const AGENT_EFFORT = /^(low|medium|high|xhigh|max)$/;
+
 /** Files whose frontmatter Claude Code needs, and the fields this repo requires there. */
 const FRONTMATTER_TARGETS = [
   { dir: 'skills', match: (name) => name === 'SKILL.md', required: ['name', 'description'] },
-  { dir: 'agents', match: (name) => name.endsWith('.md'), required: ['name', 'description', 'model'], model: AGENT_MODEL },
+  {
+    dir: 'agents',
+    match: (name) => name.endsWith('.md'),
+    required: ['name', 'description', 'model', 'effort'],
+    model: AGENT_MODEL,
+    effort: AGENT_EFFORT,
+  },
 ];
+
+/**
+ * Limits from code.claude.com/docs/en/skills: the skill listing cuts
+ * description plus when_to_use at 1,536 characters, and "Keep SKILL.md under
+ * 500 lines" — the body is charged on every invocation.
+ */
+const DESCRIPTION_MAX_CHARS = 1536;
+const SKILL_MAX_LINES = 500;
+
+/**
+ * What a SKILL.md cites that can stop existing: `references/x.md`,
+ * `agents/x.md`, `<plugin>:<name>`, and "`<name>` agent".
+ * ponytail: an agent cited any other way ("`x` finders") is not seen. Catch
+ * it by writing the spawn sentence as "`x` agent".
+ */
+const SPAWNED_AGENT = /`([A-Za-z0-9-]+)` agents?\b/g;
+const BUILT_IN_AGENTS = new Set(['Explore', 'Plan', 'general-purpose']);
+const REFERENCE_PATH = /`(references\/[A-Za-z0-9._\/-]+)`/g;
+const AGENT_FILE = /`(agents\/[A-Za-z0-9._-]+\.md)`/g;
 
 /** A hook command touching one of these looks like it references a file. */
 const SCRIPT_EXTENSIONS = /\.(mjs|cjs|js|ts|sh|bash|zsh|py|rb)\b/;
@@ -188,16 +220,24 @@ function checkIdentity({ marketplace, plugins }) {
   return found;
 }
 
-/** Frontmatter without name or description means Claude Code ignores the file. Agents must also pin a model. */
+/** Frontmatter without name or description means Claude Code ignores the file. Agents must also pin a model and an effort. */
 export function frontmatter(text) {
   const block = /^---\r?\n([\s\S]*?)\r?\n---(\r?\n|$)/.exec(text);
   if (!block) return null;
   const fields = {};
-  // ponytail: top-level "key: value" only, which is all these files use.
+  // ponytail: top-level "key: value" plus ">" and "|" block scalars, which is
+  // all these files use. A block scalar is joined with spaces, "|" included.
   // Reach for a YAML parser the day frontmatter grows nested structures.
+  let blockKey = null;
   for (const line of block[1].split(/\r?\n/)) {
     const pair = /^([A-Za-z0-9_-]+)\s*:\s*(.*)$/.exec(line);
-    if (pair) fields[pair[1]] = pair[2].trim().replace(/^["']|["']$/g, '');
+    if (pair) {
+      const value = pair[2].trim();
+      blockKey = /^[>|][+-]?$/.test(value) ? pair[1] : null;
+      fields[pair[1]] = blockKey ? '' : value.replace(/^["']|["']$/g, '');
+    } else if (blockKey && /^\s+\S/.test(line)) {
+      fields[blockKey] += (fields[blockKey] ? ' ' : '') + line.trim();
+    }
   }
   return fields;
 }
@@ -223,6 +263,69 @@ function checkFrontmatter({ root, plugins }) {
             file,
             message: `frontmatter "model" must be haiku, sonnet, opus, fable, inherit or a claude- model ID, not "${fields.model}"`,
           });
+        }
+        if (target.effort && fields.effort && !target.effort.test(fields.effort)) {
+          found.push({
+            file,
+            message: `frontmatter "effort" must be low, medium, high, xhigh or max, not "${fields.effort}"`,
+          });
+        }
+      }
+    }
+  }
+  return found;
+}
+
+/** The "name" of every file under a plugin's skills/ or agents/ that has frontmatter. */
+function declaredNames(root, pluginDir, target) {
+  const names = [];
+  for (const abs of walk(join(root, pluginDir, target.dir))) {
+    if (!target.match(basename(abs))) continue;
+    const name = frontmatter(readFileSync(abs, 'utf8'))?.name;
+    if (name) names.push(name);
+  }
+  return names;
+}
+
+/** A skill stays inside the documented size limits, and everything it cites exists. */
+function checkSkills({ root, plugins }) {
+  const found = [];
+  const [skillTarget, agentTarget] = FRONTMATTER_TARGETS;
+  for (const plugin of plugins) {
+    if (!plugin.dir || !plugin.exists) continue;
+    const pluginName = plugin.manifest?.data?.name ?? plugin.entry.name;
+    const agents = new Set(declaredNames(root, plugin.dir, agentTarget));
+    const known = new Set([...declaredNames(root, plugin.dir, skillTarget), ...agents]);
+    const qualifiedName = new RegExp('`' + pluginName + ':([a-z0-9-]+)`', 'g');
+
+    for (const abs of walk(join(root, plugin.dir, skillTarget.dir))) {
+      if (!skillTarget.match(basename(abs))) continue;
+      const file = relative(root, abs).split(sep).join('/');
+      const text = readFileSync(abs, 'utf8');
+      const fields = frontmatter(text) ?? {};
+
+      const listed = [fields.description, fields.when_to_use].filter(Boolean).join(' ').length;
+      if (listed > DESCRIPTION_MAX_CHARS) {
+        found.push({ file, message: `description is ${listed} characters; the skill listing cuts it at ${DESCRIPTION_MAX_CHARS}` });
+      }
+      const lines = text.split(/\r?\n/).length;
+      if (lines > SKILL_MAX_LINES) {
+        found.push({ file, message: `${lines} lines; keep SKILL.md under ${SKILL_MAX_LINES} and move the rest to a reference file` });
+      }
+      for (const [, cited] of text.matchAll(REFERENCE_PATH)) {
+        if (!existsSync(join(abs, '..', cited))) found.push({ file, message: `cites ${cited}, which does not exist` });
+      }
+      for (const [, cited] of text.matchAll(AGENT_FILE)) {
+        if (!existsSync(join(root, plugin.dir, cited))) found.push({ file, message: `cites ${cited}, which does not exist` });
+      }
+      for (const [, cited] of text.matchAll(qualifiedName)) {
+        if (!known.has(cited)) {
+          found.push({ file, message: `cites ${pluginName}:${cited}, which is no skill or agent of this plugin` });
+        }
+      }
+      for (const [, cited] of text.matchAll(SPAWNED_AGENT)) {
+        if (!agents.has(cited) && !BUILT_IN_AGENTS.has(cited)) {
+          found.push({ file, message: `cites the ${cited} agent, which this plugin does not define` });
         }
       }
     }
@@ -277,6 +380,7 @@ const CHECKS = [
   checkUnlisted,
   checkIdentity,
   checkFrontmatter,
+  checkSkills,
   checkHookPaths,
 ];
 

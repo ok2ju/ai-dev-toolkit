@@ -1,6 +1,6 @@
 ---
 name: prove-it
-description: Prove that a claim about the code actually holds by checking the real thing — run the feature, read the actual value, inspect the real output — never a proxy like "it compiles", an unrelated green test, or a self-report. Use when the user says "prove it works", "prove X", "does X actually work", "show me X works", "verify X", or before declaring a task done.
+description: Prove that a claim about the code actually holds by checking the real thing — run the feature, read the actual value, inspect the real output — never a proxy like "it compiles", an unrelated green test, or a self-report. Use when the user says "prove it works", "prove X", "does X actually work", "show me X works", or "verify X".
 argument-hint: "What claim should be proven?"
 ---
 
@@ -36,13 +36,13 @@ These do **not** count as proof:
 
 A check that cannot fail proves nothing. Before you run it, write down the output that would mean the claim is false.
 
-Where cheap, show the check tells the two states apart: run it against the old code (`git stash`), a bad input, or a missing dependency, and see it fail there.
+Where cheap, show the check tells the two states apart: run it against a bad input, a missing dependency, or a copy of the old code (`git show HEAD:<path>` written to the scratchpad), and see it fail there. Never `git stash` or `git checkout` for this: the tree may hold work in progress.
 
 ## 4. Script it
 
 Write the check as a command or a small script that anyone can rerun, with a deterministic result. Prefer this over a one-time look.
 
-- Put it in the scratchpad directory, or the current directory if there is none.
+- Put it in the scratchpad directory, or under `.scratch/` if there is none. Never in a tracked directory: a script left there ends up in the next commit.
 - Suggest committing it as a regression test only when the claim is worth guarding later. Commit only if the user agrees.
 
 ## 5. Run it and read the output
@@ -51,7 +51,7 @@ Run the check. Read the actual output, not only the exit code. Find the one line
 
 ## 6. When the check fails, suspect the observation first
 
-Rule out the check before you blame the system: stale build, wrong environment, wrong branch, cache, wrong port, wrong file, wrong account. Fix the observation and run it again.
+Rule out the check before you blame the system: stale build, wrong environment, wrong branch, cache, wrong port, wrong file, wrong account. Fix the observation and run it again. Three fixes to the observation and the check still fails → stop and report **Not proven** with the deciding output.
 
 Do not explain a real failure away. If the observation is sound and the result is wrong, the claim is false.
 
