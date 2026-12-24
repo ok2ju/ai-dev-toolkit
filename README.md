@@ -61,6 +61,8 @@ node --test scripts/validate.test.mjs   # the validator's own checks
 
 CI runs both on every push.
 
+Every agent must declare `effort` in its frontmatter — `low`, `medium`, `high`, `xhigh`, or `max` — because an agent with no `effort` runs at the effort of whatever spawned it. The validator also checks each `SKILL.md`: at most 500 lines, a description of at most 1,536 characters (where the skill listing cuts it), and every `references/` file, `agents/` file, and `<plugin>:<name>` it cites must exist.
+
 Every agent must declare `model` in its frontmatter: `haiku`, `sonnet`, `opus`, `fable`, a full `claude-` model ID, or an explicit `inherit`. An agent with no `model` runs on the session model, so its cost follows whatever the user happens to run. Two environment variables interact with the pins: `CLAUDE_CODE_SUBAGENT_MODEL` sits below agent frontmatter and does not override a pinned agent, and `CLAUDE_CODE_EFFORT_LEVEL` overrides an agent's `effort`. A user who sets `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` overrides every pin.
 
 ## Before making this public

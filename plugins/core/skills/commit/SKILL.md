@@ -22,9 +22,38 @@ git diff --stat               # unstaged
 - Nothing staged but unstaged changes exist → ask what to stage, unless the user already said "commit everything".
 - Untracked files in the way → **list them before staging anything**. `git add -A` over an untracked `.env`, a key, or a build directory is the one mistake in this skill that is not cheap to undo.
 
-Do not review the diff here. `review-diff` runs before this, and re-reading the change to grade it is a different job at a different price.
+Then check the staged diff for secrets. The command prints file names only, so a secret never enters this conversation:
 
-## 2. Get the ticket number
+```bash
+git diff --cached --name-only -G'AKIA[0-9A-Z]{16}|BEGIN [A-Z ]*PRIVATE KEY|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22}|glpat-[A-Za-z0-9_-]{20}|xox[abprs]-[A-Za-z0-9-]{10}|([Ss]ecret|SECRET|[Tt]oken|TOKEN|[Pp]assw(or)?d|PASSWORD|[Aa]pi_?[Kk]ey|API_?KEY)[A-Za-z_]*"?[[:space:]]*[:=][[:space:]]*"?[A-Za-z0-9+/_-]{16}'
+```
+
+Any output → stop, name the files, and ask. Do not print the matching lines. Run it again after staging more. It matches known key shapes and long values assigned to a secret-like name, on added and removed lines, so it can miss a secret and flag a harmless line.
+
+Do not review the diff here beyond that. `review-diff` runs before this, and re-reading the change to grade it is a different job at a different price.
+
+## 2. Learn the convention from the repository
+
+Never impose a style guide. Read what is already there:
+
+```bash
+git log --format='%s' -15     # subject shape, and whether a ticket sits in it
+git log --format='%b' -5      # body shape, and whether trailers are used
+```
+
+Copy what the history does, on every axis it has an opinion about:
+
+- **Conventional Commits or not.** `feat:`, `fix(scope):`, or bare prose — whatever is there.
+- **Where the ticket goes.** `feat(ABC-123): …`, `ABC-123: …`, or a `Refs: ABC-123` trailer. Copy the position the history uses. No history to copy → `<type>(<TICKET>): <subject>`.
+- **Capitalisation and mood.** `Add pagination` and `add pagination` are both fine; being the only commit that differs is not.
+- **Language.** A history written in Russian gets a Russian commit.
+- **Trailers.** `Refs`, `Signed-off-by`, or a human `Co-Authored-By` for real pair work appear in the history → keep using them. They do not → **do not invent them.** A trailer nobody in the project uses is noise in every `git log` from now on.
+
+A history of fewer than five commits has no convention yet. Say that, use Conventional Commits, and move on.
+
+## 3. Get the ticket number
+
+Only when step 2 found tickets in the history, or the user named one. No ticket in any subject or trailer, and none named → skip this step and write no ticket: asking for a number the project never uses is a wasted question.
 
 The ticket goes in the commit title, so it is needed before anything is written, and before a branch is named.
 
@@ -32,13 +61,13 @@ Look, in this order, and stop at the first answer:
 
 1. **The branch name** — `feat/ABC-123-pagination` carries it already.
 2. **This conversation** — the user named a ticket or pasted its URL.
-3. **`.scratch/<slug>/plan.md`** — the plan usually opens with what it implements.
+3. **`.scratch/<slug>/plan.md`** — the plan usually opens with what it implements. Skip the read when this session wrote the file or already read it.
 
 Still nothing → **ask the user, in one question, and wait.** Do not guess a number, do not invent a placeholder, and do not silently commit without one — a wrong ticket reference is worse than no commit, because it lands in someone else's issue history.
 
 `none` is a valid answer. Take it, note it, and move on without asking again this session.
 
-## 3. Make sure the work is on a work branch
+## 4. Make sure the work is on a work branch
 
 Code changes belong on their own branch. Check where they are:
 
@@ -55,7 +84,7 @@ Name it the way this repository already names branches:
 git branch -r --sort=-committerdate --format='%(refname:short)' | head -20
 ```
 
-No convention visible → `<type>/<TICKET>-<short-slug>`, e.g. `feat/ABC-123-cursor-pagination`. The type is the same type the commit will carry: a new capability is `feat`, a defect is `fix`, and where the change is genuinely both, ask which one it is rather than picking.
+No convention visible → `<type>/<TICKET>-<short-slug>`, e.g. `feat/ABC-123-cursor-pagination`, or `<type>/<short-slug>` when step 3 was skipped. The type is the same type the commit will carry: a new capability is `feat`, a defect is `fix`, and where the change is genuinely both, ask which one it is rather than picking.
 
 ```bash
 git switch -c <type>/<TICKET>-<short-slug>
@@ -67,25 +96,6 @@ Already on a work branch → continue, and say which one in the final report.
 
 Commits that are *already* on the default branch are out of scope here. Say they are there and leave the rebase or cherry-pick to the author — rewriting history nobody asked to rewrite is not this skill's call.
 
-## 4. Learn the convention from the repository
-
-Never impose a style guide. Read what is already there:
-
-```bash
-git log --format='%s' -30     # subject shape, and where the ticket sits in it
-git log --format='%b' -20     # body shape, and whether trailers are used
-```
-
-Copy what the history does, on every axis it has an opinion about:
-
-- **Conventional Commits or not.** `feat:`, `fix(scope):`, or bare prose — whatever is there.
-- **Where the ticket goes.** `feat(ABC-123): …`, `ABC-123: …`, or a `Refs: ABC-123` trailer. Copy the position the history uses. No history to copy → `<type>(<TICKET>): <subject>`.
-- **Capitalisation and mood.** `Add pagination` and `add pagination` are both fine; being the only commit that differs is not.
-- **Language.** A history written in Russian gets a Russian commit.
-- **Trailers.** `Refs`, `Signed-off-by`, or a human `Co-Authored-By` for real pair work appear in the history → keep using them. They do not → **do not invent them.** A trailer nobody in the project uses is noise in every `git log` from now on.
-
-A history of fewer than five commits has no convention yet. Say that, use Conventional Commits, and move on.
-
 ## 5. One commit or several
 
 Scan the staged paths for changes that do not share a reason. Two unrelated reasons → say which, and offer to split into separate commits with `git add -p` or per-path staging. Then commit them in order.
@@ -94,7 +104,7 @@ One reason → one commit. Do not split a coherent change to look tidy; a review
 
 ## 6. Write the message
 
-**Subject** — one line, 72 characters or fewer, no trailing period, ticket in the position step 4 established. Names the change, not the activity: `feat(ABC-123): Add cursor pagination to /orders`, not `Update orders endpoint`.
+**Subject** — one line, 72 characters or fewer, no trailing period, ticket in the position step 2 established. Names the change, not the activity: `feat(ABC-123): Add cursor pagination to /orders`, not `Update orders endpoint`.
 
 **Body** — only when the subject leaves a real question open. Wrapped at 72. It answers *why*: the constraint that forced this shape, the approach rejected and the reason, the non-obvious consequence. The diff already holds *what*, and `git show --stat` already holds *where*.
 

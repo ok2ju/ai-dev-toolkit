@@ -37,24 +37,22 @@ Hostname says gitlab → `glab`. Says github → `gh`. **Self-hosted GitLab will
 
 **This skill does not push.** Pushing is the author's call, and it happens before this runs.
 
-Ask the host for the branch:
+Ask the remote for the branch:
 
 ```bash
 branch=$(git branch --show-current)
 git rev-parse HEAD
-
-glab api "projects/:id/repository/branches/$branch" 2>/dev/null | jq -r .commit.id
-gh api "repos/:owner/:repo/branches/$branch" 2>/dev/null --jq .commit.sha
+git ls-remote origin "refs/heads/$branch" | cut -f1
 ```
 
-No output means the host has no such branch (a `404`). The call failing for any other reason — network, token scope, no CLI — falls back to `git ls-remote --heads origin "$branch"`, which queries the remote directly and is equally correct.
+No output means the remote has no such branch. `ls-remote` asks the remote itself, not the clone's cache, and the full ref matches one branch exactly. A host API path is the wrong tool here: it needs the branch URL-encoded, and `feat/ABC-123` has a `/` in it.
 
 What does **not** answer this question: `git status -sb`, `git rev-parse @{u}` and `@{u}..HEAD`. They report **local tracking config**. A branch pushed without `-u` is on the remote with no upstream set, and those checks call it "never pushed". Never use them here.
 
 - **No branch on the host** → say so, give the exact command, stop:
   `git push -u origin $(git branch --show-current)`
 - **Remote SHA ≠ `HEAD`** → say which way. `git merge-base --is-ancestor <remote-sha> HEAD` succeeds → local commits are unpushed: name them (`git log <remote-sha>..HEAD --oneline`) and stop. An MR opened now describes work the host cannot see. Fails, or the SHA is unknown locally (`git cat-file -e <remote-sha>^{commit}`) → the remote has commits you do not: `git fetch origin "$branch"` and re-check.
-- **Uncommitted changes in the working tree** → one line of warning, not a stop. They are simply not in the MR.
+- **Uncommitted changes to tracked files** (`git status --porcelain --untracked-files=no` prints something) → stop. The proof in `state.md` was recorded on a tree that is not the pushed one. Commit the changes or set them aside, run `ship` again for the criteria they voided, and push.
 - **Remote SHA == `HEAD`** → continue.
 
 Then check the branch does not already have one: `glab mr list --source-branch "$branch"` / `gh pr list --head "$branch"`. It does → report the URL and stop. Rewriting an existing description is `glab mr update` / `gh pr edit`, and it is the author's decision, not this skill's.
@@ -98,6 +96,8 @@ Filling a template:
 
 In this order, stopping as soon as the section has an answer:
 
+Skip a file this session wrote or already read.
+
 1. `.scratch/<slug>/plan.md` — the approach, the options rejected and why, the acceptance criteria. This is the *why*, already written, already signed off.
 2. `.scratch/<slug>/state.md` — deviations from the plan, and each criterion with the actual result it produced. This is the *how it was verified*, and it is the section reviewers trust least when it is invented.
 3. `git log <base>..HEAD --format='%s%n%n%b'` — when there are no artifacts. The commit bodies carry the reasoning if `commit` did its job.
@@ -119,10 +119,11 @@ Find it:
 
 Then act on the result:
 
-- Every claim **proven** or **cannot prove here** → continue. A "cannot prove here" claim goes in with the command the reviewer can run.
+- At least one claim **proven**, the rest **proven** or **cannot prove here** → continue. A "cannot prove here" claim goes in with the command the reviewer can run.
+- No claim **proven** → stop. An MR where every claim is "cannot prove here" carries no proof. Say what is missing. When the author says open it anyway, the section says plainly that nothing was proven.
 - Any claim **not proven** → stop. Show the command and its output. Opening an MR for a change shown not to work is the author's decision: when they say open it anyway, the failure goes in the section, plainly.
 
-The section is the template's own testing heading when it has one, otherwise **How it was verified**. Per claim: the claim, the command, and the decisive output line quoted exactly. Then one **Not checked:** line naming what the checks do not cover — other inputs, environments, paths the criteria never ran. That line tells the reviewer where to read hardest. Leaving it out makes the proof look stronger than it is.
+The section is the template's own testing heading when it has one, otherwise **How it was verified**. Per claim: the claim, the command, and the decisive output line quoted exactly. Before quoting, replace every secret, token, internal hostname, and piece of personal data in the output with `<redacted>`: the MR is read by more people than this session. Then one **Not checked:** line naming what the checks do not cover — other inputs, environments, paths the criteria never ran. That line tells the reviewer where to read hardest. Leaving it out makes the proof look stronger than it is.
 
 ## 6. Pick the risk label
 
@@ -167,8 +168,6 @@ gh label create "risk::high" --color D9534F --description "review-diff: suggests
 On no → open without the label.
 
 ## 7. Write it for the person who has to review it
-
-Hand the prose to `copywriter`. It is the skill that already owns text leaving the session for a human reader, and a description is exactly that.
 
 What the reviewer needs, in this order:
 

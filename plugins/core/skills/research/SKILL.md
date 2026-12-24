@@ -4,13 +4,16 @@ description: Investigate a question against high-trust primary sources and captu
 argument-hint: "What should be researched? (add `as html` for an HTML report)"
 ---
 
-Spin up a **background agent** to do the research, so you keep working while it reads. Spawn it as `general-purpose` with `model: sonnet`: an agent with no model named inherits the session model.
+One fact that one primary source settles — a default value, a flag name, a version → look it up here, answer with the source, and write no file. An agent costs more than the lookup.
+
+Anything larger: spin up a **background agent** to do the research, so you keep working while it reads. Spawn it as `general-purpose` with `model: sonnet`: an agent with no model named inherits the session model.
 
 Its job:
 
 1. Investigate the question against **primary sources** — official docs, source code, specs, first-party APIs — not a secondary write-up of them. Follow every claim back to the source that owns it.
 2. Write the findings to a single file, citing each claim's source.
 3. Save it where the repo already keeps such notes; match the existing convention, and if there is none, put it somewhere sensible and say where.
+4. Reply with the file path and at most five lines. The findings are in the file, not in the reply.
 
 ## Output format
 

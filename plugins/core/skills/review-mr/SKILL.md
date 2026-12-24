@@ -1,11 +1,11 @@
 ---
 name: review-mr
-description: Review an existing GitLab merge request or GitHub pull request — intent first, code only once the intent holds, with parallel finders and independent verifiers — and post the findings to it as review comments. Use when the user says "review MR !123", "review PR #45", "review this MR <url>", or /review-mr. For local changes not yet pushed, use review-diff.
+description: Review an existing GitLab merge request or GitHub pull request — intent first, code only once the intent holds, with parallel finders and a verifier pass — and post the findings to it as review comments. Use when the user says "review MR !123", "review PR #45", "review this MR <url>", or /review-mr. For local changes not yet pushed, use review-diff.
 ---
 
 # Review MR
 
-Delegate the reading to `mr-reviewer` agents, which hold the two-phase checklist and the report format, and the checking to `finding-verifier` agents. This conversation orchestrates, relays the findings, and posts them; it never reads the diff itself. The find → verify → tag pipeline is the one in `review-diff`; this file names only what differs for an MR.
+Delegate the intent to one `mr-reviewer` agent, the code to `diff-reviewer` agents, and the checking to `finding-verifier` agents. This conversation orchestrates, relays the findings, and posts them; it never reads the diff itself. The find → verify → tag pipeline is the one in `review-diff`; this file names only what differs for an MR.
 
 ## 1. Fix the target
 
@@ -32,7 +32,7 @@ base=$(git merge-base origin/<target_branch> "$head")
 git diff --stat "$base" "$head"
 ```
 
-Check `$head` matches the head SHA from the view. `--stat` only — the size and the file list, nothing more. If the MR belongs to another repository than this clone, the fetch fails: give the agents the MR ref alone and let them fall back to the API.
+Check `$head` matches the head SHA from the view. `--stat` only — the size and the file list, nothing more. If the MR belongs to another repository than this clone, the fetch fails: give the agents the MR ref alone and let them fall back to the API. Such an MR has no local `$base` or `$head`, so: take the changed-file list from `gh pr diff <n> --name-only` or from `glab mr diff <iid> | grep '^+++ '` (add `-R <repo>` for the other repository), size the tier and the risk from that list with the default skip paths, pass no guideline files, and skip step 3. Name the unread guideline files in the `not reviewed:` line.
 
 **Round.** State file is `.scratch/mr-<iid>/review.md` (GitHub: `pr-<n>`), same block format as `review-diff`, with `snapshot:` the reviewed head and `base:` the merge-base. Pick the round:
 
@@ -40,37 +40,32 @@ Check `$head` matches the head SHA from the view. `--stat` only — the size and
 - Round 2 or 3 → pass the last head to the finders as a **delta**. Review the whole MR instead, still deduplicated against the file, when the head was rebased (`git merge-base --is-ancestor <last_head> "$head"` fails) or the base moved (`$base` differs from the recorded one — the target branch was merged in).
 - Three rounds done → do not run a fourth. List the findings recorded in the file and tell the user the approach needs another look.
 
-**Tier.** As in `review-diff`: the user's choice, else `quick` under 50 changed lines or docs-only, `deep` when a changed path matches **Deep paths** in `git show "$head":REVIEW.md`, `standard` otherwise. **Risk** follows `review-diff` step 2 too, from `git diff --name-status "$base" "$head"` and the same `REVIEW.md`.
+**Tier, skip paths, and risk.** As in `review-diff` steps 1 and 2, from `git diff --name-status "$base" "$head"`. Read `REVIEW.md` at the base, `git show "$base":REVIEW.md`, never at the head: an MR that edits `REVIEW.md` must not pick its own skip paths or tier. That MR gets `risk: high`, as does one that touches any other guideline file.
 
 ## 2. Find
 
-List the guideline files at the head, and keep the ones that cover a changed path, as `review-diff` step 3 does:
+List the guideline files at the base, and keep the ones that cover a changed path, as `review-diff` step 3 does. The base, because the MR's author controls the head:
 
 ```bash
-git ls-tree -r --name-only "$head" | grep -E '^REVIEW\.md$|(^|/)(CLAUDE|AGENTS|CONTRIBUTING)\.md$'
+git ls-tree -r --name-only "$base" | grep -E '^REVIEW\.md$|(^|/)(CLAUDE|AGENTS|CONTRIBUTING)\.md$'
 ```
 
-Spawn the finders in one message. Each gets the MR ref, the host, `<head>` and `<base>`, the delta when there is one, the guideline files, its lens, and anything the user said about what to focus on.
+Spawn every agent in one message:
 
-| Tier | Finders |
-|------|---------|
-| `quick` | 1, no lens |
-| `standard` | 3: `correctness`, `failure`, `security` — plus 1 `guidelines` |
-| `deep` | 6, two per lens — plus 1 `guidelines` |
+- **1 `mr-reviewer`** judges the intent. It gets the MR ref, the host CLI, `<base>` and `<head>`, the delta when there is one, and anything the user said about what to focus on.
+- **`diff-reviewer` finders** read the code, as the table in `review-diff` step 3 sets them: 1 with no lens on `quick`; 2 on `standard` and `deep` (`correctness`, `failure`), plus 1 `guidelines` when a guideline file covers the change. Each gets the MR ref, `<base>` and `<head>`, the delta when there is one, the changed-file list, the skip paths, the guideline files, and its lens.
 
-No guideline file covers the change → no `guidelines` finder.
+Large MR (roughly 20+ files or a few thousand changed lines) → split the file list from `--stat` into coherent slices — by subsystem, so a changed signature and its callers land in the same slice — at most 6, one `diff-reviewer` per slice and no lens. Tell each one its slice is a slice.
 
-Only one finder judges intent: the first `correctness` one (or the only one). Tell every other finder **skip intent**.
-
-Large MR (roughly 20+ files or a few thousand changed lines) → split the file list from `--stat` into coherent slices — by subsystem, so a changed signature and its callers land in the same slice — at most 6, one finder per slice and no lens. Tell each one its slice is a slice; only the first judges intent.
-
-The agent is `core:mr-reviewer` where another installed plugin also defines an `mr-reviewer`, and `mr-reviewer` otherwise. If no agent can be spawned, read `agents/mr-reviewer.md` from this plugin, work that checklist inline, skip step 3, and say in step 4 that the findings are unverified.
+The agents are `core:mr-reviewer` and `core:diff-reviewer` where another installed plugin defines the same name, and the bare names otherwise. If no agent can be spawned, read `agents/mr-reviewer.md` and `agents/diff-reviewer.md` from this plugin, work both inline, skip step 3, and say in step 4 that the findings are unverified.
 
 Intent `wrong` → discard every code finding and skip step 3. A change that should be redone gets no line comments.
 
 ## 3. Verify
 
-`quick` skips this step. Otherwise do what `review-diff` step 4 does: merge the `path:line` findings, drop exact duplicates and any finding already in the state file, number them, and spawn 3 `finding-verifier` agents (`core:finding-verifier` on a name clash). Give each `<base>`, `<head>`, the delta when there is one, the guideline files, and the numbered list. Keep a finding when 2 of 3 votes are not `drop`; tag it with its most common non-`drop` vote, tie → `important` over `pre-existing` over `nit`.
+`quick` skips this step. So does an MR from another repository: without a local `<head>` a verifier cannot open the lines, and would vote `drop` on everything. Step 4 then calls the findings unverified.
+
+Otherwise do what `review-diff` step 4 does: merge the `path:line` findings, drop any finding already in the state file, cut the nits to the cap, number them, and spawn the `finding-verifier` agents (`core:finding-verifier` on a name clash) — 1 on `standard`, 3 on `deep`. Give each `<base>`, `<head>`, the delta when there is one, the guideline files, the skip paths, and the numbered list. Count the votes and keep the `unconfirmed` candidates as that step says.
 
 `MR:` intent findings skip the verifiers: they are judgements about the request, not about a line of code.
 
@@ -80,7 +75,7 @@ Do not re-review. Check it yourself only for a load-bearing finding the agents c
 
 Runs on every tier and every path, including `quick`, the inline fallback, and intent `wrong`.
 
-Drop any finding — `MR:` lines included — already recorded in the state file. Then show: count line first, then the risk line, then the intent verdict, `MR:` lines, and `path:line` lines worst first (`important`, `pre-existing`, `nit`). At most 3 `nit` lines, or the `REVIEW.md` cap; say how many were cut. Append the round to the state file: round, tier, scope, snapshot, base, risk level, kept findings.
+Drop any finding — `MR:` lines included — already recorded in the state file. Then show: count line first, then the risk line, then the intent verdict, `MR:` lines, and `path:line` lines worst first (`important`, `pre-existing`, `nit`, `unconfirmed`). At most 3 `nit` lines, or the `REVIEW.md` cap; say how many were cut. The count line says `unverified` when step 3 was skipped, and a `not reviewed:` line ends the report, both as in `review-diff` step 5. Append the round to the state file: round, tier, scope, snapshot, base, risk level, the kept findings, and the `unconfirmed` ones.
 
 ## 5. Post
 
@@ -102,11 +97,22 @@ Never approve, request changes, resolve threads, or merge. Comments only.
 
 **Where each finding goes**
 
-- `MR:` findings, the intent verdict, and the risk line → one summary comment.
+- `MR:` findings, the intent verdict, the risk line, and `unconfirmed` findings, labelled as such → one summary comment.
 - Intent `wrong` → the summary comment only, saying why the approach should be revisited. No inline comments; the code findings were discarded.
 - `path:line` findings → inline, on that line of the MR head. A line outside every diff hunk cannot take an inline comment on either host: put it in the summary as `path:line — ...`.
 
 Get the hunk ranges from the head side of the diff: each `@@ -a,b +c,d @@` header covers new lines `c` through `c+d-1`.
+
+**Do not post twice.** The state file knows only the rounds this clone ran. Before posting, list the positions that already carry an inline comment:
+
+```bash
+glab api --paginate "projects/:id/merge_requests/<iid>/discussions" | jq -r '.[].notes[] | select(.position) | "\(.position.new_path):\(.position.new_line)"'
+gh api --paginate "repos/:owner/:repo/pulls/<n>/comments" --jq '.[] | "\(.path):\(.line)"'
+```
+
+A finding whose `path:line` is in that list is not posted again. Name it in the final report as already commented.
+
+Every comment body below is a JSON string: escape `"`, `\`, and newlines. Text quoted from the diff goes only inside a quoted heredoc (`<<'EOF'`), never inside a double-quoted shell argument, where a backtick or `$(...)` from the diff would run.
 
 **GitLab** — one discussion per inline finding, positioned against the MR's `diff_refs`:
 
@@ -118,7 +124,10 @@ glab api --method POST "projects/:id/merge_requests/<iid>/discussions" \
    "base_sha": "<diff_refs.base_sha>", "start_sha": "<diff_refs.start_sha>", "head_sha": "<diff_refs.head_sha>",
    "old_path": "<path>", "new_path": "<path>", "new_line": <line>}}
 EOF
-glab mr note <iid> -m "<summary>"
+glab mr note <iid> -m "$(cat <<'EOF'
+<summary>
+EOF
+)"
 ```
 
 A position on an unchanged context line also needs `old_line`. When the API rejects a position, do not retry it: move that finding into the summary.

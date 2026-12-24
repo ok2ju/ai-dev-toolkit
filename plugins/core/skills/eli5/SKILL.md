@@ -59,4 +59,4 @@ Cut any panel that does not teach something new. Fewer panels beat more.
 
 Reply in one or two lines: the link or path, and the analogy used. Do not repeat the page in chat.
 
-If the user asks a follow-up ("what about X?", "go deeper"), add panels to the same page and republish it, in the same style and with the same analogy.
+If the user asks a follow-up ("what about X?", "go deeper"), add panels to the same page and republish it, in the same style and with the same analogy. Edit the new panels into the existing file. Do not write the existing panels again.

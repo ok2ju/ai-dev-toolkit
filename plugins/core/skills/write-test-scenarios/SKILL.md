@@ -49,7 +49,7 @@ Use the repo's acceptance or e2e folder, else `tests/acceptance/`. Create a subf
 Run the set twice. A result that changes between runs is flaky: fix or delete the test. Then sort each test:
 
 - **Fails because the behaviour is missing** — correct. Quote the deciding line.
-- **Fails for another reason** (import error, typo, server down) — the test is broken. Fix it and run it again.
+- **Fails for another reason** (import error, typo, server down) — the test is broken. Fix it and run it again. Three fixes and it still fails for another reason → stop and show the user the deciding line.
 - **Passes as a guard** — break the guarded source line once, watch the test fail, then restore the line. The diff outside the test folder must be empty afterwards.
 - **Passes but should fail** — the behaviour already exists, or the test cannot fail. Fix or delete it, and tell the user.
 

@@ -23,7 +23,7 @@ Without it, the agent falls back to the project's own `@playwright/test`. Withou
 
 ## How it decides
 
-The verdict always comes from a value read out of the page: `scrollWidth`, a bounding box, a computed color, a contrast ratio. Screenshots are evidence for the human reading the report. A model looking at a picture and saying "looks right" is a self-report, so a claim with no measurable form comes back `cannot prove here` with its screenshot.
+The verdict always comes from a value read out of the page: `scrollWidth`, a bounding box, a computed color, a contrast ratio. Screenshots are evidence for the human reading the report. A model looking at a picture and saying "looks right" is a self-report, so a claim with no measurable form comes back `cannot prove here` with its screenshot. Every measurement also returns the path and the HTTP status of the page it ran on, so a login wall or a 404 page cannot pass as the route the claim names. A contrast ratio is computed in the page, not by the model.
 
 ## With core
 

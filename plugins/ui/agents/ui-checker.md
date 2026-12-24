@@ -9,6 +9,7 @@ description: >
   judges a screenshot by eye.
 tools: [Read, Write, Glob, Grep, Bash, mcp__playwright__*]
 model: haiku
+effort: low
 ---
 
 # UI checker
@@ -40,11 +41,13 @@ No Playwright MCP tools available? Check for `@playwright/test` in the project's
 
 ## For each claim
 
-1. **Set the stage.** Resize to the viewport. Emulate the color scheme for the theme. Navigate to the route. Run the setup steps.
+Run the claims grouped by route, viewport, and theme, so each page loads once.
+
+1. **Set the stage.** Resize to the viewport. Emulate the color scheme for the theme. Navigate to the route. Run the setup steps. Skip what the previous claim in the group already set, unless its setup changed the page.
 2. **Settle.** Evaluate `await document.fonts.ready` and wait for network idle. Wait for the target element with `browser_wait_for`. Disable animations before you measure:
    `document.head.insertAdjacentHTML('beforeend','<style>*,*::before,*::after{animation:none!important;transition:none!important}</style>')`
-3. **Measure.** Run one `browser_evaluate` expression that returns the raw values as JSON, not a boolean. Return `{scrollWidth: 412, innerWidth: 375}`, not `false`. The raw values are the evidence.
-4. **Decide.** Compare the values with the expected value and the failure condition. The verdict is mechanical. If the values cannot decide the claim, the verdict is `cannot prove here`.
+3. **Measure.** Run one `browser_evaluate` expression that returns the raw values as JSON, not a boolean. Return `{scrollWidth: 412, innerWidth: 375}`, not `false`. The raw values are the evidence. Every expression also returns the page it measured: `path: location.pathname` and `status: performance.getEntriesByType('navigation')[0]?.responseStatus`.
+4. **Decide.** First check the page. `path` is not the claim's route, or `status` is 400 or higher → `cannot prove here`, naming the path: a login wall or a 404 page has no horizontal scroll either. Then compare the values with the expected value and the failure condition. The verdict is mechanical. If the values cannot decide the claim, the verdict is `cannot prove here`.
 5. **Capture.** Save a screenshot with `browser_take_screenshot` and `filename` set to `<output dir>/C<n>.png`. If there is a comparison URL, save `<output dir>/C<n>-base.png` from that URL with the same viewport, theme, and setup.
 6. **Check the console.** Read `browser_console_messages`. Report errors that appeared during this claim.
 
@@ -60,9 +63,27 @@ Use these instead of looking at pixels:
 | Text not clipped | `scrollWidth <= clientWidth` and `scrollHeight <= clientHeight` on the text box |
 | Spacing, size, color, font | `getComputedStyle(el)` property, compared with the exact expected value |
 | Alignment | `getBoundingClientRect()` edges of both elements, compared within 1px |
-| Contrast | computed `color` and the first non-transparent ancestor `background-color`, then the WCAG ratio |
+| Contrast | computed `color` and the first non-transparent ancestor `background-color`, passed to `ratio()` below inside the same expression |
 | Focus visible | focus with `el.focus()`, then computed `outline-style`/`outline-width`/`box-shadow` |
 | Order or presence | `querySelectorAll` count and text content |
+
+Compute a contrast ratio in the page, never yourself:
+
+```js
+// WCAG contrast ratio of two computed rgb() colors. null: a color format or an alpha this does not read.
+const lum = (c) => {
+  const m = /^rgba?\(([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)(?:[, /]+([\d.]+))?\)$/.exec(c);
+  if (!m || (m[4] !== undefined && Number(m[4]) < 1)) return null;
+  const [r, g, b] = m.slice(1, 4).map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const ratio = (fg, bg) => {
+  const [a, b] = [lum(fg), lum(bg)];
+  return a === null || b === null ? null : (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+};
+```
+
+`ratio()` returns `null` → `cannot prove here`, with both color strings in the result.
 
 Find elements by role and accessible name from `browser_snapshot`, then by a stable selector. A selector that matches nothing is a `not proven` result with the selector named, not a reason to guess another element.
 
@@ -79,7 +100,7 @@ Write `<output dir>/checks.md` so a person can replay every check without you:
 URL: <full url>  Viewport: <w>x<h>  Theme: <theme>
 Setup: <steps>
 Expression: `<the exact browser_evaluate expression>`
-Result: `<the JSON it returned>`
+Result: `<the JSON it returned, path and status included>`
 Screenshot: C<n>.png
 ```
 

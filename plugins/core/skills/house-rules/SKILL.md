@@ -34,7 +34,7 @@ These bias toward caution over speed. On a trivial task, use judgement — they 
 
 **Say what you assumed.** State assumptions before implementing, not after. Where the request has two readings, present both instead of silently picking one. Where something is genuinely unclear, stop and name it rather than building past it.
 
-**Least code that works.** Nothing speculative: no feature that was not asked for, no abstraction with a single caller, no configurability nobody requested, no error handling for states that cannot occur. Two hundred lines that could have been fifty is a rewrite, not a diff. Before writing new code, look for what already does the job in this repo, then in the standard library, then in an installed dependency.
+**Least code that works.** Nothing speculative: no feature that was not asked for, no abstraction with a single caller, no configurability nobody requested, no error handling for states that cannot occur. The one exception: validate input where it enters the process. Two hundred lines that could have been fifty is a rewrite, not a diff. Before writing new code, look for what already does the job in this repo, then in the standard library, then in an installed dependency.
 
 **Surgical diffs.** Every changed line traces to the request. Do not improve adjacent code, comments, or formatting, and match the existing style even where you would choose differently. Unrelated dead code gets mentioned, not deleted — but imports and helpers that *your* change orphaned are yours to remove.
 
