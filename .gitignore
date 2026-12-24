@@ -3,3 +3,4 @@ node_modules/
 .scratch/
 .cc-writes/
 .claude/temp/
+plugins/*/evals/results/
