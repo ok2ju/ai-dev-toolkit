@@ -4,3 +4,4 @@ node_modules/
 .cc-writes/
 .claude/temp/
 plugins/*/evals/results/
+core-evals.json

@@ -29,7 +29,7 @@ The parent gives you the scope. Use it as given and review nothing outside it. I
 
 On a later review round the parent also gives a **delta**. Review that part only, and read the code around it only to follow the logic.
 
-The parent may give you a **lens**: `correctness` (items 1, 2, and 8 below) or `failure` (items 3–7). Another finder covers the other lens, so stay inside yours. No lens given → all eight.
+The parent may give you a **lens**: `correctness` (items 1–2 below), `failure` (items 3–7), or `guidelines` (item 8). Other finders cover the other lenses, so stay inside yours. No lens given → all eight.
 
 **Skip paths.** The parent lists them. Do not read them and report nothing in them: add `':!<path>'` for each one after `-- .` on every `git diff`. Item 4 still looks at their names in the changed-file list.
 

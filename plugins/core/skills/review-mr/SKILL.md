@@ -53,7 +53,7 @@ git ls-tree -r --name-only "$base" | grep -E '^REVIEW\.md$|(^|/)(CLAUDE|AGENTS|C
 Spawn every agent in one message:
 
 - **1 `mr-reviewer`** judges the intent. It gets the MR ref, the host CLI, `<base>` and `<head>`, the delta when there is one, and anything the user said about what to focus on.
-- **`diff-reviewer` finders** read the code, as the table in `review-diff` step 3 sets them: 1 with no lens on `quick`, 2 on `standard` and `deep` (`correctness`, `failure`). Each gets the MR ref, `<base>` and `<head>`, the delta when there is one, the changed-file list, the skip paths, the guideline files, and its lens.
+- **`diff-reviewer` finders** read the code, as the table in `review-diff` step 3 sets them: 1 with no lens on `quick`; 2 on `standard` and `deep` (`correctness`, `failure`), plus 1 `guidelines` when a guideline file covers the change. Each gets the MR ref, `<base>` and `<head>`, the delta when there is one, the changed-file list, the skip paths, the guideline files, and its lens.
 
 Large MR (roughly 20+ files or a few thousand changed lines) → split the file list from `--stat` into coherent slices — by subsystem, so a changed signature and its callers land in the same slice — at most 6, one `diff-reviewer` per slice and no lens. Tell each one its slice is a slice.
 

@@ -98,10 +98,12 @@ Spawn the finders in one message so they run in parallel. Each gets the scope (t
 | Tier | Finders | Verifiers (step 4) |
 |------|---------|--------------------|
 | `quick` | 1, no lens (all checks) | none |
-| `standard` | 2, one per lens: `correctness`, `failure` | 1 |
-| `deep` | 2, one per lens: `correctness`, `failure` | 3 |
+| `standard` | 2, one per lens: `correctness`, `failure` — plus 1 `guidelines` | 1 |
+| `deep` | 2, one per lens: `correctness`, `failure` — plus 1 `guidelines` | 3 |
 
-The `correctness` finder also checks the guideline files, and the `failure` finder also covers security. A lens narrows the checks, not the reading: every finder reads the whole diff, so more finders on one diff buy little. `deep` pays for certainty in the verifiers instead.
+No guideline file covers the change → no `guidelines` finder.
+
+The `failure` finder also covers security. A lens narrows the checks, not the reading: every finder reads the whole diff, so a second finder on the same checks buys little. The `guidelines` finder is the exception: folded into `correctness`, the rule check caught 15 of 43 rule breaks on 9 replayed rounds. `deep` pays for certainty in the verifiers instead.
 
 A `quick` round where every changed path is a docs file → pass `model: sonnet` on the spawn. Prose does not need `opus`.
 
